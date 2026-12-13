@@ -193,10 +193,10 @@ const earthMat=new THREE.ShaderMaterial({
    vec3 normal=normalize(vNormal);
    float sunOrient=dot(normal,uSunDirection);
 
-   vec3 dayCol=texture2D(uDayTexture,vUv).rgb;
+   vec3 dayCol=texture2D(uDayTexture,vUv).rgb*1.15;
    vec3 nightLights=texture2D(uNightTexture,vUv).rgb;
    float specMask=texture2D(uSpecularTexture,vUv).r;
-   float clouds=texture2D(uCloudsTexture,vec2(vUv.x+uCloudOffset,vUv.y)).r;
+   float clouds=texture2D(uCloudsTexture,vec2(vUv.x+uCloudOffset,vUv.y)).a;
 
    // Day / night surface blend + city lights
    float dayMix=smoothstep(-0.25,0.48,sunOrient);
@@ -204,7 +204,7 @@ const earthMat=new THREE.ShaderMaterial({
    vec3 color=mix(nightCol,dayCol,dayMix);
 
    // Drifting clouds (lit on day side, subtle dark veil over night lights)
-   float cloudMix=smoothstep(0.28,0.85,clouds)*0.78;
+   float cloudMix=smoothstep(0.05,0.9,clouds)*0.72;
    vec3 cloudLit=mix(vec3(0.03,0.05,0.09),vec3(0.95,0.98,1.0),dayMix);
    color=mix(color,cloudLit,cloudMix);
 
