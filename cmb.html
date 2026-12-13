@@ -1,5 +1,5 @@
-﻿<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Journey to the CMB</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Journey to the CMB</title>
 <style>
 body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}
 #frame{position:relative;width:min(96vh,96vw);aspect-ratio:1/1;border:1px solid #333;overflow:hidden;background:#000}
@@ -15,7 +15,18 @@ canvas{width:100%;height:100%;display:block}
 #nav button{position:absolute;top:46%;width:44px;height:60px;background:rgba(20,60,100,.8);color:#fff;border:1px solid #6cf;border-radius:8px;font-size:22px;cursor:pointer}
 #pv{left:8px}#nx{right:8px}
 #bandctl{position:absolute;left:3%;right:3%;bottom:9%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:end;font-weight:700;font-size:clamp(10px,1.6vw,13px);color:#8cf}
-#bandctl label{flex:1 1 28%;display:flex;flex-direction:column}
+#bandctl{bottom:7%;gap:5px 10px;align-items:center;background:#080e15;border:1px solid #263849;border-radius:9px;padding:8px;box-sizing:border-box;font-size:clamp(9px,1.65vmin,13px)}
+#bandctl label{display:flex;align-items:center;gap:5px;min-width:0}
+#bandctl .bandrow{display:flex;width:100%;gap:8px;align-items:center;flex-wrap:wrap}
+#bandctl .wide{flex:1;min-width:100px}
+#bandctl input[type=range]{flex:1;min-width:40px;accent-color:#6cf;width:60px}
+#bandctl select{background:#123;color:#8cf;border:1px solid #345;border-radius:5px;padding:4px}
+#bandctl button{font-size:inherit}
+#bandctl input[type=checkbox]{accent-color:#6cf}
+#bandctl[hidden]{display:none!important}
+body.record #bandctl,body.record #modes{display:none!important}
+#recordhint{display:none;position:absolute;bottom:2%;right:3%;color:#567;font-size:12px}
+body.record #recordhint{display:block}
 #bandctl button{background:#123;color:#8cf;border:1px solid #345;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer}
 #panel p{display:none!important}
 #modes{position:absolute;left:3%;right:3%;bottom:1.5%;display:flex;gap:8px}
@@ -24,13 +35,18 @@ canvas{width:100%;height:100%;display:block}
 #ctl{position:absolute;left:3%;right:3%;bottom:9%;display:flex;gap:8px;align-items:center}
 #ctl input{flex:1}
 button.pl{background:#123;color:#8cf;border:1px solid #345;border-radius:6px;cursor:pointer}
+
+#bandctl{justify-content:center;bottom:6.5%;background:none;border:0;padding:0;gap:7px}
+#bandctl button{padding:6px 10px;color:#dbe9f4;background:#101820;border:1px solid #344453;white-space:nowrap}
+#antPlay{background:#e8edf5!important;color:#101820!important}
+#modes button{font-size:clamp(9px,1.6vmin,14px)}
 </style></head><body>
-<div id="frame"><canvas id="c" width="900" height="900"></canvas>
+<div id="frame"><canvas id="c" width="900" height="900" aria-label="Interactive journey through space and expanding-universe light analogy"></canvas>
 <div id="top"></div>
 <div id="panel"><button id="mn" title="minimize">–</button><h2 id="h"></h2><div class="t" id="t"></div><p id="p"></p></div>
 <div id="nav" style="display:none"><button id="pv">◀</button><button id="nx">▶</button></div>
-<div id="bandctl" style="display:none"><label>Source distance: <span id="bdv"></span><input id="bd" type="range" min="1" max="10" step=".5" value="4"></label><label>Space stretch rate: <span id="bhv"></span><input id="bh" type="range" min="0" max=".6" step=".01" value=".25"></label><button id="bp">❚❚ Pause</button><button id="br">↻ Reset</button></div>
-<div id="modes"><button data-m="journey" class="on">🔭 Zoom journey</button><button data-m="measure">📏 How we measure</button><button data-m="band">🐜 Rubber band</button></div>
+<div id="bandctl" style="display:none" aria-label="Ant animation controls"><button id="antPlay">Pause</button><button id="antReset">Restart</button><button id="antStretch">Stretching: on</button><button id="antHide">Hide controls</button></div>
+<div id="modes"><button data-m="journey" class="on">🔭 Zoom journey</button><button data-m="measure">📏 How we measure</button><button data-m="band">🐜 Light ants</button><button data-m="limits">16 vs 46</button></div>
 <div id="ctl"><button class="pl" id="pl">▶</button><input id="s" type="range" min="0" max="1000" value="0" step="1"></div></div>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d'),S=document.getElementById('s'),W=900,C=450;
@@ -56,14 +72,14 @@ for(let i=0;i<1400;i++){const x=rnd()*512,y=rnd()*512,r=6+rnd()*22,hot=rnd()<.5;
  const gr=tg.createRadialGradient(x,y,0,x,y,r);const c=hot?'255,90,40':'50,100,255';
  gr.addColorStop(0,'rgba('+c+',.28)');gr.addColorStop(1,'rgba('+c+',0)');tg.fillStyle=gr;tg.fillRect(x-r,y-r,2*r,2*r)}
 const stages=[
-[0,"How do we know distances?","Light speed = 299,792 km/s (measured)","Distance = speed × time. Radar to planets, parallax for stars, standard candles for galaxies, redshift for the farthest."],
-[-4.5,"Solar System","Sun: 8.3 min · Neptune: ~4 hours","Radar echoes time the trip to planets."],
-[-3.2,"Nearest star","Proxima Centauri: 4.2 years","Parallax: its tiny sky shift as Earth orbits gives distance."],
+[-6,"How do we know distances?","Light speed = 299,792 km/s (measured)","Distance = speed × time. Radar to planets, parallax for stars, standard candles for galaxies, redshift for the farthest."],
+[-5.5,"Solar System","Sun: 8.3 min · Neptune: ~4 hours","Radar echoes time the trip to planets."],
+[0.62,"Nearest star","Proxima Centauri: 4.2 years","Parallax: its tiny sky shift as Earth orbits gives distance."],
 [2.6,"Milky Way","Centre: 26,000 years","Star motions and variable stars map the galaxy; a black hole sits at its centre."],
 [5.3,"Nearby galaxies","Andromeda: 2.5 million years","Pulsing stars (Cepheids) have known brightness, so dimness gives distance."],
 [7.4,"Cosmic web","Millions to billions of years","Redshift: more stretched light means farther and older."],
-[9.6,"Edge of the observable universe","Up to 13.8 billion years","Beyond this, there was only the fog of the early universe."],
-[10.3,"The CMB","Light left 380,000 years after the Big Bang","Opaque plasma blocked earlier light. Space expanded, so the source is now 46 billion ly away. Beyond it, light can't reach us: not enough time, and the gap keeps stretching."]
+[9.6,"Edge of the observable universe","Up to 13.8 billion years","The observable limit is set by the finite time light has had to travel."],
+[10.65,"The CMB","Light left 380,000 years after the Big Bang","Opaque plasma blocked earlier light. Space expanded, so the emitting region is now roughly 45–46 billion ly away. Earlier electromagnetic radiation was scattered by opaque plasma."]
 ];
 const A_=(x,y)=>[C+x,C+y];
 function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
@@ -123,7 +139,7 @@ function draw(L){reg=[[C-35,C+4,C+35,C+28]];
   else if(L<2.8){T=[3.1,-2.9];name='Proxima Centauri';time='4.2 years'}
   else if(L<5.2){T=GC;name='Black hole Sgr A*';time='26,000 years'}
   else if(L<8){T=[1.5e6,-2e6];name='Andromeda';time='2.5 million years'}
-  else {T=[RS*Math.cos(-.6)*(L>9.5?1:.2),RS*Math.sin(-.6)*(L>9.5?1:.2)];name='CMB (last scattering)';time='13.8 billion years'}
+  else {T=[RS*Math.cos(-.6),RS*Math.sin(-.6)];name='CMB (last scattering)';time='nearly 13.8 billion years'}
   let dx=T[0]*k,dy=T[1]*k,len=Math.hypot(dx,dy);const m=Math.min(len,600);const ux=dx/len,uy=dy/len;
   const ex=C+ux*m,ey=C+uy*m;
   g.strokeStyle='rgba(255,230,80,.85)';g.lineWidth=2;g.beginPath();g.moveTo(ex,ey);g.lineTo(C,C);g.stroke();
@@ -132,30 +148,14 @@ function draw(L){reg=[[C-35,C+4,C+35,C+28]];
   g.font='bold 16px sans-serif';g.textAlign='center';g.fillStyle='#000';
   const txt='Light from '+name+' took '+time;const wd=g.measureText(txt).width+20;g.fillStyle='rgba(0,0,0,.85)';g.fillRect(C-wd/2,44,wd,28);g.fillStyle='#ff6';g.fillText(txt,C,64);}
   
- if(L>9.9){const a=-2.4,ux=Math.cos(a),uy=Math.sin(a),r0=Math.min(rs+170,420);
-  const sx=C+ux*r0,sy=C+uy*r0,ex=C+ux*rs,ey=C+uy*rs;g.globalAlpha=Math.min(1,(L-9.9)/.5);
-  g.setLineDash([7,6]);g.strokeStyle='#f55';g.lineWidth=2;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();g.setLineDash([]);
-  dot(sx,sy,6,'#f55');const f=(performance.now()/3000)%1;dot(sx+(ex-sx)*f,sy+(ey-sy)*f,4,'#fff');
-  g.strokeStyle='#f33';g.lineWidth=4;g.beginPath();g.moveTo(ex-9,ey-9);g.lineTo(ex+9,ey+9);g.moveTo(ex+9,ey-9);g.lineTo(ex-9,ey+9);g.stroke();
-  const bx=(s,y,c)=>{g.font='bold 16px sans-serif';g.textAlign='center';const w=g.measureText(s).width+14;g.fillStyle='rgba(0,0,0,.8)';g.fillRect(C-w/2,y-16,w,24);g.fillStyle=c;g.fillText(s,C,y)};
-  bx('Light from farther away never reaches us',108,'#f77');
-  bx('Too little time + space keeps stretching the gap',136,'#fbb');g.globalAlpha=1}
+ if(L>10.65){
+  TX('CMB: oldest light we can see today',C,108,18,'#fc8');
+  TX('The emitting region is now about 46 billion light-years away',C,136,16,'#9ab');
+ }
  // Earth (always center)
  dot(C,C,5,'#4af');dot(C+2,C-2,2,'#5d5');lab('Earth',C,C+20,'#4af',1,true);
- // light-travel shell (13.8 Gly)
- const lt=13.8e9*k; if(lt>5&&lt<1500&&L>8.5){g.setLineDash([6,6]);ring(lt,'rgba(255,255,255,.35)',1);g.setLineDash([]);lab('13.8 billion ly light travel',C,C-lt-6,'#aaa')}
- // CMB shell
- if(false){
-  g.save();g.beginPath();g.rect(0,0,W,W);g.arc(C,C,Math.max(rs,1),0,7,true);g.clip('evenodd');
-  const sc=Math.max(1.6,rs*2.2/512*1);g.globalAlpha=.95;g.drawImage(tx,C-256*sc,C-256*sc,512*sc,512*sc);
-  // fill beyond texture
-  g.globalAlpha=.95;g.fillStyle='#050818';g.fillRect(0,0,W,W);g.globalAlpha=.95;g.drawImage(tx,C-256*sc,C-256*sc,512*sc,512*sc);
-  g.restore();
-  const gr=g.createRadialGradient(C,C,rs,C,C,rs+60);gr.addColorStop(0,'rgba(255,170,70,.85)');gr.addColorStop(1,'rgba(255,100,40,0)');
-  g.fillStyle=gr;g.save();g.beginPath();g.rect(0,0,W,W);g.arc(C,C,rs,0,7,true);g.clip('evenodd');g.beginPath();g.arc(C,C,rs+60,0,7);g.fill();g.restore();
-  ring(rs,'rgba(255,200,120,.9)',2);
-  if(rs<W/2-10)lab('Cosmic Microwave Background',C,C-rs-10,'#fc8')
- }
+ // Light-travel time is not a proper-distance shell in an expanding universe.
+
 }
 const h=document.getElementById('h'),t=document.getElementById('t'),p=document.getElementById('p'),tp=document.getElementById('top');
 function upd(){const L=LO+(S.value/1000)*(HI-LO);draw(L);
@@ -163,7 +163,7 @@ function upd(){const L=LO+(S.value/1000)*(HI-LO);draw(L);
 S.oninput=upd;upd();
 let mode='journey',t0=performance.now();
 const M=document.getElementById('modes');
-function setMode(m){mode=m;[...M.children].forEach(b=>b.classList.toggle('on',b.dataset.m==m));const j=m=='journey';document.getElementById('nav').style.display=m=='measure'?'block':'none';$('bandctl').style.display=m=='band'?'flex':'none';if(m=='band')bandReset();
+function setMode(m){mode=m;[...M.children].forEach(b=>b.classList.toggle('on',b.dataset.m==m));const j=m=='journey';if(!j&&pl){clearInterval(pl);pl=null;$('pl').textContent='▶';}document.getElementById('nav').style.display=m=='measure'?'block':'none';$('bandctl').style.display=m=='band'?'flex':'none';if(m=='band')ants.enter();else document.body.classList.remove('record');
  document.getElementById('ctl').style.display=j?'flex':'none';document.getElementById('panel').style.display=j?'block':'none';tp.style.display=j?'block':'none';t0=performance.now()}
 M.onclick=e=>{if(e.target.dataset.m)setMode(e.target.dataset.m)};
 function TX(s,x,y,sz,col,al){g.font='bold '+sz+'px sans-serif';g.textAlign=al||'center';g.lineWidth=4;g.strokeStyle='#000';g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=col||'#fff';g.fillText(s,x,y)}
@@ -202,75 +202,95 @@ function drawMeasure(sec){
   const lam=30+p*110,hue=230-p*230;g.strokeStyle='hsl('+hue+',100%,60%)';g.lineWidth=4;g.beginPath();
   for(let x=100;x<=800;x+=2){const y=520+30*Math.sin((x-100)/lam*6.283);x==100?g.moveTo(x,y):g.lineTo(x,y)}g.stroke();
   TX('Redshift: expansion stretches the light\u2019s wavelength',C,600,20,'#fff');
-  TX('More stretch → farther away, older light',C,640,20,'#ff6');
+  TX('Cosmological redshift helps estimate distance',C,640,20,'#ff6');
  }
 }
 let mi=0;
-const bs={D:4,L:4,t:0,run:true,done:false,last:performance.now()};
 const $=id=>document.getElementById(id);
-function bandReset(full){if(full===true){$('bd').value=4;$('bh').value=.25}bs.D=bs.L=+$('bd').value;bs.t=0;bs.done=false;bs.run=true;bs.last=performance.now();$('bp').textContent='❚❚ Pause'}
-$('bd').oninput=()=>bandReset();
-$('bp').onclick=()=>{if(bs.done)bandReset();else{bs.run=!bs.run;$('bp').textContent=bs.run?'❚❚ Pause':'▶ Play'}};$('br').onclick=()=>bandReset(true);
-function drawBand(){
- const now=performance.now(),dt=Math.min(.05,(now-bs.last)/1000);bs.last=now;
- const d=+$('bd').value,v=0.7,H=+$('bh').value;
- $('bdv').textContent=d.toFixed(1);$('bhv').textContent=H.toFixed(2);
- if(bs.run&&!bs.done){bs.t+=dt;const e=Math.exp(H*dt);bs.L*=e;bs.D=H>1e-6?bs.D*e-v*(e-1)/H:bs.D-v*dt;if(bs.D<=0){bs.D=0;bs.done=true}}
- g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,W);
- const ex=110,y=330,ppu=60,Lpx=bs.L*ppu,sx=ex+Lpx,ax=ex+bs.D*ppu,str=bs.L/d,thick=Math.max(3,14/Math.sqrt(str));
- TX('The rubber band analogy',C,45,28,'#fff');
- TX('Space = rubber band · Light = ant · Earth = us',C,80,18,'#8ab');
- g.save();g.beginPath();g.rect(0,110,W,400);g.clip();
- g.lineCap='butt';g.strokeStyle='#c33';g.lineWidth=thick;g.beginPath();g.moveTo(ex,y);g.lineTo(Math.min(sx,W+20),y);g.stroke();
- for(let k=0;k<=10;k++){const tx=ex+k/10*Lpx;if(tx>W+10)break;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(tx,y-22);g.lineTo(tx,y+22);g.stroke()}
- dot(ex,y,16,'#4af');if(sx<W-20){dot(sx,y,12,'#fc8');TX('Far source',sx,y+60,18,'#fc8')}
- if(ax<W-10){dot(ax,y-30,9,bs.done?'#6f6':'#fff');TX('Light (ant)',ax,y-52,16,'#fff');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(ax,y-20);g.lineTo(ax,y-6);g.stroke()}
- g.restore();
- TX('Earth',ex,y+60,18,'#4af');
- if(sx>=W-20)TX('Source now '+str.toFixed(1)+'× farther ▶ (off screen)',C,y+100,18,'#fc8');
- if(ax>=W-10)TX('Light carried off screen ▶',C,y-70,18,'#fff');
- TX('Time: '+bs.t.toFixed(1)+' s    Band: ×'+str.toFixed(1)+'    Ant distance: '+bs.D.toFixed(1)+' units',C,485,19,'#ff6');
- const ok=v>=H*d;
- TX(bs.done?'The ant reached Earth! Its speed beat the stretching.':ok?'Ant should make it: speed beats the stretching.':'Stretching wins: the ant is carried away, never arrives.',C,530,22,bs.done||ok?'#6f6':'#f77');
- TX('Try: lower the stretch rate or raise ant speed. Move the source farther.',C,565,16,'#889');
+const ants=(()=>{
+
+'use strict';
+const $=id=>document.getElementById(id);
+const W=1000,H=890,cx=500,cy=402,R=294,limit=16,inner=150,near=11,far0=10,period=2.7,nearPeriod=1.65;
+const gold='#ffce80',red='#ff626c',green='#82e5a3',blue='#50adff',white='#f9f8e8',muted='#91a9bd';
+const crossing=limit*Math.log(limit/far0),lastYellow=Math.floor(crossing/period)*period;
+const arrivalAge=d=>-limit*Math.log(1-d/limit),farAt=e=>far0*Math.exp(e/limit);
+const cycleEnd=lastYellow+arrivalAge(farAt(lastYellow))+3;
+let t=0,expansion=true,running=true,last=performance.now(),flash=0,arrivals=0;
+const far=()=>expansion?farAt(t):far0;
+// Fixed mapping; distances outside the green circle are compressed smoothly.
+function radius(d){d=Math.max(0,d);return !expansion?inner*d/limit:d<=limit?inner*d/limit:inner+(R-inner)*(1-Math.exp(-(d-limit)/25));}
+function text(s,x,y,size=20,col=white,align='center',weight=650){g.font=`${weight} ${size}px system-ui,sans-serif`;g.textAlign=align;g.textBaseline='middle';g.fillStyle=col;g.fillText(s,x,y)}
+function line(x,y,X,Y,col,width=2,dash=[]){g.save();g.beginPath();g.setLineDash(dash);g.strokeStyle=col;g.lineWidth=width;g.lineCap='round';g.moveTo(x,y);g.lineTo(X,Y);g.stroke();g.restore()}
+function disk(x,y,r,col){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=col;g.fill()}
+function ring(x,y,r,col,width=2,dash=[]){g.save();g.beginPath();g.setLineDash(dash);g.arc(x,y,r,0,Math.PI*2);g.strokeStyle=col;g.lineWidth=width;g.stroke();g.restore()}
+function arrow(x,y,X,Y,col,width=3){const len=Math.hypot(X-x,Y-y);if(len<1)return;line(x,y,X,Y,col,width);const a=Math.atan2(Y-y,X-x),h=Math.min(10,len*.45);line(X,Y,X-h*Math.cos(a-.5),Y-h*Math.sin(a-.5),col,width);line(X,Y,X-h*Math.cos(a+.5),Y-h*Math.sin(a+.5),col,width)}
+function earth(x,y,r){g.save();g.shadowColor='#268dff';g.shadowBlur=25;disk(x,y,r,blue);g.shadowBlur=0;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();g.fillStyle='#60d5b1';g.beginPath();g.moveTo(x-r*.78,y-r*.55);g.lineTo(x-r*.18,y-r*.72);g.lineTo(x+r*.17,y-r*.35);g.lineTo(x-r*.08,y-r*.06);g.lineTo(x+r*.18,y+r*.14);g.lineTo(x-r*.14,y+r*.64);g.lineTo(x-r*.38,y+r*.23);g.lineTo(x-r*.69,y+.03*r);g.closePath();g.fill();g.beginPath();g.moveTo(x+r*.5,y-r*.6);g.lineTo(x+r*.88,y-r*.32);g.lineTo(x+r*.72,y+r*.05);g.lineTo(x+r*.44,y-r*.06);g.closePath();g.fill();g.restore()}
+function star(x,y,r){g.save();g.shadowBlur=18;g.shadowColor=gold;disk(x,y,r*.65,gold);g.shadowBlur=0;g.fillStyle=gold;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,k=i%2?r*.44:r;const xx=x+Math.cos(a)*k,yy=y+Math.sin(a)*k;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.closePath();g.fill();g.restore()}
+function ant(x,y,angle,col,phase){g.save();g.translate(x,y);g.rotate(angle);g.scale(1.28,1.28);g.shadowColor=col;g.shadowBlur=8;const stride=Math.sin(t*9+phase)*1.6;for(const side of [-1,1]){for(let i=0;i<3;i++){const xx=-3+i*3,shift=(i%2?1:-1)*stride;line(xx,side*2,xx+(i-1)*2.5+shift,side*5.3,col,1.15);line(xx+(i-1)*2.5+shift,side*5.3,xx+(i-1)*4+shift,side*7.2,col,1.15)}line(-6,side*2,-10,side*5,col,1.1)}g.fillStyle=col;g.beginPath();g.ellipse(5.4,0,4.7,3.6,0,0,7);g.fill();disk(-.5,0,2.8,col);disk(-5,0,3.4,col);g.restore()}
+// Constant-expansion teaching model, not a full cosmic history simulation.
+// The nearby source is held at a fixed proper distance to provide a permanent comparison.
+function distance(d,age){return expansion?limit+(d-limit)*Math.exp(age/limit):d-age;}
+function stream(isNear){const p=isNear?nearPeriod:period,ps=[];let count=0;for(let i=Math.ceil(-32/p);i<=Math.floor(t/p+1e-9);i++){const e=i*p,emit=isNear?near:expansion?farAt(e):far0,d=distance(emit,t-e);if(d<=0){count++;continue}ps.push({d,e,blocked:expansion&&emit>=limit});}return {ps,count}}
+const pos=(d,a)=>[cx+radius(d)*Math.cos(a),cy+radius(d)*Math.sin(a)];
+function drawStream(ps,a){let lastD=-Infinity;for(const p of ps.sort((a,b)=>a.d-b.d)){const r=radius(p.d);if(r<31||r-lastD<22)continue;const [x,y]=pos(p.d,a);ant(x,y,a,p.blocked?red:gold,p.e*3);lastD=r;}}
+function drawSpace(){disk(cx,cy,R+9,expansion?'#180b0e':'#080f18');if(expansion){disk(cx,cy,inner,'#0b2118');ring(cx,cy,inner,green,2.5,[6,7]);
+// Animated comoving rings show that space is stretching, without representing a wall.
+for(let j=-3;j<8;j++){const d=5*Math.pow(1.55,j)*Math.exp(t/limit);if(d<3||d>110)continue;ring(cx,cy,radius(d),'rgba(201,124,133,.17)',1.4)}
+text('~16 billion light-years',cx,cy-inner-19,17,green,'center',750);}
+ring(cx,cy,R+9,'#32232a',1.5);
 }
-function drawBandTimed(sec){
- g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,W);
- const tt=Math.min(sec%20,15),H=Math.log(30)/12,str=Math.exp(H*tt),u=1-.6*(1-Math.exp(-H*tt));
- const ex=110,y=360,L0=240,Lb=L0*str,sx=ex+Lb,ax=ex+u*Lb,thick=Math.max(3,14/Math.sqrt(str));
- TX('The rubber band analogy',C,50,28,'#fff');
- TX('Space = rubber band · Light = ant · Earth = us',C,88,18,'#8ab');
- g.save();g.beginPath();g.rect(0,120,W,440);g.clip();
- g.lineCap='butt';g.strokeStyle='#c33';g.lineWidth=thick;g.beginPath();g.moveTo(ex,y);g.lineTo(Math.min(sx,W+20),y);g.stroke();
- for(let k=0;k<=10;k++){const tx=ex+k/10*Lb;if(tx>W+10)break;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(tx,y-22);g.lineTo(tx,y+22);g.stroke();if(k>0&&k<10&&k%2==0)TX(String(k),tx,y+46,14,'#999')}
- dot(ex,y,16,'#4af');if(sx<W-20){dot(sx,y,12,'#fc8');TX('Far source',sx,y+70,18,'#fc8')}
- if(ax<W-10){dot(ax,y-30,9,'#fff');TX('Light (ant)',ax,y-52,16,'#fff');g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(ax,y-20);g.lineTo(ax,y-6);g.stroke()}
- g.restore();
- TX('Earth',ex,y+100,18,'#4af');
- if(sx>=W-20)TX('Source is now '+str.toFixed(1)+'× farther away ▶ (off screen)',C,y+100,18,'#fc8','center');
- if(ax>=W-10)TX('Light has been carried off screen ▶',C,y-60,18,'#fff');
- TX('Band length: ×'+str.toFixed(1)+'     Ant\u2019s distance from Earth: '+(u*str).toFixed(1)+' units',C,540,20,'#ff6');
- const msg=tt<3?'The ant walks toward us at constant speed.':tt<9?'But the band stretches: the tick marks fly apart!':'Space stretches faster than the ant walks. It never arrives.';
- TX(msg,C,600,22,'#fff');
- TX('Light from beyond the CMB can never reach us.',C,650,22,tt>9?'#f77':'#456');
+function render(){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,900,900);g.setTransform(.9,0,0,.9,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);text('Light is like an ant',500,38,31,white,'center',760);text('Space is like a stretching rubber band.',500,75,19,muted);drawSpace();
+const n=stream(true),f=stream(false),nA=Math.PI*.92,fA=-Math.PI*.08;
+const [nx,ny]=pos(near,nA),[fx,fy]=pos(far(),fA);
+// Separate paths avoid overlapping the two streams.
+line(cx,cy,nx,ny,'#4d815c',3);line(cx,cy,fx,fy,'#98505c',3);
+drawStream(n.ps,nA);drawStream(f.ps,fA);
+if(flash>0){g.save();g.globalAlpha=flash*.7;g.shadowBlur=22;g.shadowColor=gold;ring(cx,cy,32+12*(1-flash),gold,3);g.restore();}
+earth(cx,cy,25);text('Earth',cx,cy+42,19,blue,'center',750);
+star(nx,ny,16);star(fx,fy,17);
+text('Nearby source',nx-17,ny+31,17,gold,'right');text('Light reaches us',nx-17,ny+54,15,green,'right');
+text('Moving source',fx+18,fy-26,17,gold,'left');text(expansion&&far()>limit?'Light moves away':'Light reaches us',fx+18,fy-49,15,expansion&&far()>limit?red:green,'left');
+// Same short-time comparison, measured at the moving source.
+const ratio=expansion?far()/limit:0,unit=Math.min(86,245/Math.max(1,ratio)),y=762,col=ratio>1?red:green;
+text('At the moving source, in the same time:',500,716,16,muted);line(500,y-12,500,y+12,'#5b636c',1.5);arrow(495,y,495-unit,y,gold,4);if(ratio>0)arrow(505,y,505+ratio*unit,y,col,4);else disk(505,y,3,col);
+text('Ant walks',335,739,16,gold);text('1 step',335,786,18,gold,'center',750);text('Space stretches',675,739,16,col);text((ratio===0?'0':ratio.toFixed(1))+' steps',675,786,18,col,'center',750);
+const lost=expansion&&far()>limit;text(lost?'Yellow ants arrive. Red ants move away.':'The ants can reach Earth.',500,828,25,lost?white:green,'center',760);
+text(lost?'The gap grows faster than the red ants can walk.':'The ants walk toward Earth as space stretches.',500,854,17,lost?red:muted);
+text('Simplified model · nearby source held close · outer distances compressed',500,879,11,'#788695','center',500);g.restore();
 }
-function drawBandOld(sec){
- g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,W);
- const tt=Math.min(sec%18,13),H=Math.log(30)/12,str=Math.exp(H*tt),u=1-.6*(1-Math.exp(-H*tt));
- const ex=110,sxr=800,y=380,ax=ex+u*(sxr-ex);
- TX('The rubber band analogy',C,50,28,'#fff');
- TX('Space = rubber band · Light = ant · Earth = us',C,90,18,'#8ab');
- g.strokeStyle='#e44';g.lineWidth=Math.max(2,16/Math.sqrt(str));g.lineCap='round';g.beginPath();g.moveTo(ex,y);g.lineTo(sxr,y);g.stroke();
- dot(ex,y,16,'#4af');TX('Earth',ex,y+44,18,'#4af');dot(sxr,y,12,'#fc8');TX('Far source',sxr-10,y+44,18,'#fc8');
- if(tt>9){const sx=ex+.4*(sxr-ex);g.setLineDash([5,5]);g.strokeStyle='#f77';g.lineWidth=2;g.beginPath();g.moveTo(sx,y-70);g.lineTo(sx,y+20);g.stroke();g.setLineDash([]);TX('Ant stalls here',sx,y-80,18,'#f77')}
- dot(ax,y-14,8,'#fff');TX('Light',ax,y-32,16,'#fff');
- TX('Band length: ×'+str.toFixed(1),C,520,26,'#ff6');
- const msg=tt<4?'The ant walks toward us at a constant speed.':tt<9?'But the band stretches faster and faster...':'The gap grows faster than the ant walks. It never arrives.';
- TX(msg,C,580,22,'#fff');
- TX('Light beyond the CMB can never reach us.',C,630,22,tt>9?'#f77':'#456');
+function count(){const k=stream(true).count+stream(false).count;if(k>arrivals)flash=1;arrivals=k;}
+function sync(){$('antPlay').textContent=running?'❚❚ Pause':'▶ Play';$('antStretch').textContent='Stretching: '+(expansion?'on':'off');$('antStretch').setAttribute('aria-pressed',String(expansion));}
+function reset(){t=0;flash=0;arrivals=stream(true).count+stream(false).count;last=performance.now();if(mode==='band')render();}
+function toggle(){running=!running;last=performance.now();sync();}function hide(){document.body.classList.toggle('record')}
+$('antPlay').onclick=toggle;$('antReset').onclick=()=>{reset();running=true;sync()};$('antStretch').onclick=()=>{expansion=!expansion;reset();sync()};$('antHide').onclick=hide;
+window.addEventListener('keydown',e=>{if(mode!=='band')return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}else if(e.key.toLowerCase()==='r'){reset();running=true;sync()}else if(e.key.toLowerCase()==='h')hide()});
+function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(running){t+=dt*(t<12?1.25:t<25?1.8:2.8);flash=Math.max(0,flash-dt*2);if(t>= (expansion?cycleEnd:32)){reset();}count();}render();}
+sync();return {frame,enter(){last=performance.now();},reset};
+
+})();
+
+// One optional explanatory screen: the two limits refer to different questions.
+function drawLimits(){
+ g.save();g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,W);g.textBaseline='alphabetic';
+ TX('Two different distances',C,56,31,'#f9f8e8');
+ TX('One is about the past. The other is about the future.',C,91,19,'#91a9bd');
+ const x=450,y=410,R=265,r=R*16.7/46;
+ dot(x,y,R,'#18130c');dot(x,y,r,'#0c231a');
+ function outline(rad,col){g.strokeStyle=col;g.lineWidth=2.5;g.setLineDash([6,7]);g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.stroke();g.setLineDash([])}
+ outline(R,'#ffce80');outline(r,'#82e5a3');
+ dot(x,y,19,'#50adff');TX('Earth',x,y+43,19,'#50adff');
+ TX('~46 billion light-years',x,125,22,'#ffce80');
+ TX('~16 billion light-years',x,y-r-12,19,'#82e5a3');
+ TX('New light can eventually reach us',x,y+79,15,'#82e5a3');
+ TX('Ancient light has already reached us',x,y+R-33,20,'#ffce80');
+ TX('46 billion: how far away the oldest light came from, today.',C,723,19,'#ffce80');
+ TX('16 billion: how far away new light can start today and still arrive.',C,760,18,'#82e5a3');
+ TX('The universe was much smaller when the oldest light began its journey.',C,802,16,'#91a9bd');
+ g.restore();
 }
 document.getElementById('pv').onclick=()=>{mi=(mi+2)%3;t0=performance.now()};document.getElementById('nx').onclick=()=>{mi=(mi+1)%3;t0=performance.now()};
-(function loop(){if(mode=='journey')draw(LO+(S.value/1000)*(HI-LO));else if(mode=='measure')drawMeasure((performance.now()-t0)/1000);else drawBand((performance.now()-t0)/1000);requestAnimationFrame(loop)})();
+(function loop(){if(mode=='journey')draw(LO+(S.value/1000)*(HI-LO));else if(mode=='measure')drawMeasure((performance.now()-t0)/1000);else if(mode==='band')ants.frame(performance.now());else drawLimits();requestAnimationFrame(loop)})();
 document.getElementById('mn').onclick=()=>{const e=document.getElementById('panel');e.classList.toggle('min');document.getElementById('mn').textContent=e.classList.contains('min')?'+':'–'};
 let pl=null;document.getElementById('pl').onclick=function(){if(pl){clearInterval(pl);pl=null;this.textContent='▶';return}this.textContent='❚❚';if(+S.value>=1000)S.value=0;pl=setInterval(()=>{S.value=+S.value+1.5;upd();if(+S.value>=1000){clearInterval(pl);pl=null;document.getElementById('pl').textContent='▶'}},30)};
 </script></body></html>
