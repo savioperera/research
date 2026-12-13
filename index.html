@@ -130,105 +130,141 @@ starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
 const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbfe4ff,size:0.045,transparent:true,opacity:0.75}));
 scene.add(stars);
 
-// Periodic 2D value noise for seamless 360° Earth texture
-function hash2(ix,iy,px){
- const x=((ix%px)+px)%px;
- let n=Math.sin(x*127.1+iy*311.7)*43758.5453;
- return n-Math.floor(n);
-}
-function noise2(x,y,px){
- const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
- const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
- const a=hash2(ix,iy,px),b=hash2(ix+1,iy,px),c=hash2(ix,iy+1,px),d=hash2(ix+1,iy+1,px);
- return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
-}
-function fbm(u,v,base){
- let val=0,amp=0.5,freq=base;
- for(let o=0;o<5;o++){val+=amp*noise2(u*freq,v*freq,freq);freq*=2;amp*=0.5;}
- return val;
-}
+const TEX_BASE='https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/textures/planets/';
+const loader=new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
+const loadTex=(name,srgb=false)=>{
+ const t=loader.load(TEX_BASE+name);
+ t.wrapS=THREE.RepeatWrapping;
+ if(srgb)t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=8;
+ return t;
+};
 
-// Paint procedural Earth + Cloud textures
-function makeEarthTexture(){
- const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;
- const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
- for(let y=0;y<H;y++){
-  const v=y/H,lat=Math.abs(v-0.5)*2;
-  for(let x=0;x<W;x++){
-   const u=x/W,idx=(y*W+x)*4;
-   const n=fbm(u,v,4);
-   const ice=lat>0.82+(n-0.5)*0.12;
-   let r,g,b;
-   if(ice){r=228;g=242;b=255;}
-   else if(n>0.515){
-    const h=Math.min(1,(n-0.515)/0.25);
-    r=46+h*72;g=138+h*38;b=72+h*18;
-   }else{
-    const depth=Math.max(0,(0.515-n)/0.35);
-    r=14+ (1-depth)*28;g=58+(1-depth)*78;b=130+(1-depth)*82;
-   }
-   d[idx]=r;d[idx+1]=g;d[idx+2]=b;d[idx+3]=255;
-  }
- }
- ctx.putImageData(img,0,0);
- const tex=new THREE.CanvasTexture(c);
- tex.wrapS=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;
- return tex;
-}
+const dayTex=loadTex('earth_atmos_2048.jpg',true);
+const nightTex=loadTex('earth_lights_2048.png',true);
+const specTex=loadTex('earth_specular_2048.jpg',false);
+const cloudTex=loadTex('earth_clouds_1024.png',false);
 
-function makeCloudTexture(){
- const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;
- const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
- for(let y=0;y<H;y++){
-  const v=y/H;
-  for(let x=0;x<W;x++){
-   const u=x/W,idx=(y*W+x)*4;
-   const n=fbm(u+0.3,v+0.1,5);
-   const a=Math.max(0,(n-0.54)/0.26);
-   d[idx]=255;d[idx+1]=255;d[idx+2]=255;d[idx+3]=Math.min(200,a*210);
-  }
- }
- ctx.putImageData(img,0,0);
- const tex=new THREE.CanvasTexture(c);
- tex.wrapS=THREE.RepeatWrapping;
- return tex;
-}
+const sunDir=new THREE.Vector3(0.72,0.32,0.61).normalize();
+const atmoDay=new THREE.Color('#4db2ff');
+const atmoTwilight=new THREE.Color('#ff6a2b');
 
 const earthGroup=new THREE.Group();
 earthGroup.rotation.z=0.32;
 scene.add(earthGroup);
 
-const earthMesh=new THREE.Mesh(
- new THREE.SphereGeometry(1,64,64),
- new THREE.MeshPhongMaterial({map:makeEarthTexture(),shininess:22,specular:new THREE.Color(0x285a8a)})
-);
+const earthMat=new THREE.ShaderMaterial({
+ uniforms:{
+  uDayTexture:{value:dayTex},
+  uNightTexture:{value:nightTex},
+  uSpecularTexture:{value:specTex},
+  uCloudsTexture:{value:cloudTex},
+  uSunDirection:{value:sunDir},
+  uAtmoDay:{value:atmoDay},
+  uAtmoTwilight:{value:atmoTwilight},
+  uCloudOffset:{value:0}
+ },
+ vertexShader:`
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  void main(){
+   vUv=uv;
+   vec4 wp=modelMatrix*vec4(position,1.0);
+   vWorldPos=wp.xyz;
+   vNormal=normalize(mat3(modelMatrix)*normal);
+   gl_Position=projectionMatrix*viewMatrix*wp;
+  }`,
+ fragmentShader:`
+  uniform sampler2D uDayTexture;
+  uniform sampler2D uNightTexture;
+  uniform sampler2D uSpecularTexture;
+  uniform sampler2D uCloudsTexture;
+  uniform vec3 uSunDirection;
+  uniform vec3 uAtmoDay;
+  uniform vec3 uAtmoTwilight;
+  uniform float uCloudOffset;
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  void main(){
+   vec3 viewDir=normalize(cameraPosition-vWorldPos);
+   vec3 normal=normalize(vNormal);
+   float sunOrient=dot(normal,uSunDirection);
+
+   vec3 dayCol=texture2D(uDayTexture,vUv).rgb;
+   vec3 nightLights=texture2D(uNightTexture,vUv).rgb;
+   float specMask=texture2D(uSpecularTexture,vUv).r;
+   float clouds=texture2D(uCloudsTexture,vec2(vUv.x+uCloudOffset,vUv.y)).r;
+
+   // Day / night surface blend + city lights
+   float dayMix=smoothstep(-0.25,0.48,sunOrient);
+   vec3 nightCol=dayCol*0.04+nightLights*1.35;
+   vec3 color=mix(nightCol,dayCol,dayMix);
+
+   // Drifting clouds (lit on day side, subtle dark veil over night lights)
+   float cloudMix=smoothstep(0.28,0.85,clouds)*0.78;
+   vec3 cloudLit=mix(vec3(0.03,0.05,0.09),vec3(0.95,0.98,1.0),dayMix);
+   color=mix(color,cloudLit,cloudMix);
+
+   // Fresnel atmospheric scattering + warm twilight terminator
+   float fresnel=pow(1.0-max(0.0,dot(viewDir,normal)),2.4);
+   float atmoDayMix=smoothstep(-0.5,1.0,sunOrient);
+   vec3 atmoCol=mix(uAtmoTwilight,uAtmoDay,atmoDayMix);
+   color=mix(color,atmoCol,fresnel*atmoDayMix*(1.0-cloudMix*0.35));
+
+   // Ocean specular sun glint
+   vec3 refl=reflect(-uSunDirection,normal);
+   float spec=pow(max(0.0,-dot(refl,viewDir)),28.0)*specMask*(1.0-cloudMix);
+   vec3 specCol=mix(vec3(1.0),atmoCol,fresnel);
+   color+=spec*specCol*0.85;
+
+   gl_FragColor=vec4(color,1.0);
+  }`
+});
+
+const earthMesh=new THREE.Mesh(new THREE.SphereGeometry(1,64,64),earthMat);
 earthGroup.add(earthMesh);
 
-const cloudMesh=new THREE.Mesh(
- new THREE.SphereGeometry(1.018,64,64),
- new THREE.MeshPhongMaterial({map:makeCloudTexture(),transparent:true,opacity:0.75,depthWrite:false})
-);
-earthGroup.add(cloudMesh);
-
-// Soft Fresnel atmosphere glow
+// Outer Fresnel atmosphere shell
 const atmoMat=new THREE.ShaderMaterial({
- transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
- uniforms:{glowColor:{value:new THREE.Color(0x55b8ff)}},
- vertexShader:`varying vec3 vNormal;varying vec3 vView;
-  void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`uniform vec3 glowColor;varying vec3 vNormal;varying vec3 vView;
-  void main(){float i=pow(0.68-dot(vNormal,vView),3.0);gl_FragColor=vec4(glowColor,1.0)*clamp(i,0.0,1.0)*1.35;}`
+ transparent:true,
+ depthWrite:false,
+ side:THREE.BackSide,
+ blending:THREE.AdditiveBlending,
+ uniforms:{
+  uSunDirection:{value:sunDir},
+  uAtmoDay:{value:atmoDay},
+  uAtmoTwilight:{value:atmoTwilight}
+ },
+ vertexShader:`
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  void main(){
+   vec4 wp=modelMatrix*vec4(position,1.0);
+   vWorldPos=wp.xyz;
+   vNormal=normalize(mat3(modelMatrix)*normal);
+   gl_Position=projectionMatrix*viewMatrix*wp;
+  }`,
+ fragmentShader:`
+  uniform vec3 uSunDirection;
+  uniform vec3 uAtmoDay;
+  uniform vec3 uAtmoTwilight;
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  void main(){
+   vec3 viewDir=normalize(cameraPosition-vWorldPos);
+   vec3 normal=normalize(vNormal);
+   float sunOrient=dot(normal,uSunDirection);
+   float edgeAlpha=pow(max(0.0,dot(viewDir,normal)),2.8);
+   float dayAlpha=smoothstep(-0.45,0.65,sunOrient);
+   float atmoDayMix=smoothstep(-0.45,0.95,sunOrient);
+   vec3 atmoCol=mix(uAtmoTwilight,uAtmoDay,atmoDayMix);
+   gl_FragColor=vec4(atmoCol,edgeAlpha*dayAlpha*0.95);
+  }`
 });
-earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.13,48,48),atmoMat));
-
-// Lighting
-scene.add(new THREE.AmbientLight(0x4a76a8,1.35));
-const sun=new THREE.DirectionalLight(0xffffff,2.4);
-sun.position.set(5,3,6);
-scene.add(sun);
-const rim=new THREE.DirectionalLight(0x5cc4ff,1.2);
-rim.position.set(-6,-2,-4);
-scene.add(rim);
+earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.055,64,64),atmoMat));
 
 let mx=0,my=0,hoverBtn=false;
 window.addEventListener('pointermove',e=>{mx=(e.clientX/window.innerWidth-0.5);my=(e.clientY/window.innerHeight-0.5);});
@@ -282,8 +318,8 @@ function animate(now){
  canvas.style.filter=blurPx>0.2?`blur(${blurPx.toFixed(1)}px)`:'none';
 
  // Continuous planet & cloud rotation + subtle star drift
- earthMesh.rotation.y=now*0.00014;
- cloudMesh.rotation.y=now*0.00019;
+ earthMesh.rotation.y=now*0.00011;
+ earthMat.uniforms.uCloudOffset.value=now*0.000009;
  stars.rotation.y=now*0.000015+mx*0.03;
  stars.rotation.x=my*0.02;
 
