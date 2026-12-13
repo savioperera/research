@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#000"/>
+<g fill="#fff" opacity=".7"><circle cx="40" cy="50" r="1.5"/><circle cx="350" cy="70" r="1.5"/><circle cx="300" cy="340" r="1.5"/><circle cx="70" cy="330" r="1.5"/><circle cx="210" cy="40" r="1.5"/></g>
+<circle cx="70" cy="200" r="30" fill="#4af"/><circle cx="70" cy="200" r="30" fill="none" stroke="#9df" stroke-width="3"/>
+<circle cx="335" cy="200" r="20" fill="#bbb"/><circle cx="328" cy="193" r="5" fill="#999"/>
+<path d="M110 200 H150" stroke="#ff6" stroke-width="4"/>
+<path d="M150 200 Q165 130 180 200 T210 200 T240 200 T270 200 T300 200" fill="none" stroke="#ff6" stroke-width="5" stroke-linecap="round"/>
+<path d="M150 200 Q165 130 180 200 T210 200 T240 200 T270 200 T300 200" fill="none" stroke="#6cf" stroke-width="2" opacity=".6" transform="translate(0,45) scale(1,-.5) translate(0,200)"/>
+<text x="200" y="320" font-family="sans-serif" font-weight="700" font-size="30" fill="#fff" text-anchor="middle">d = c × t ÷ 2</text></svg>
