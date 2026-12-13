@@ -2,22 +2,17 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Savio's Research</title>
 <style>
-@view-transition{navigation:auto}
-::view-transition-group(earth){animation-duration:.85s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.65s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;position:relative;overflow-x:hidden;opacity:0;transition:opacity .55s cubic-bezier(.16,1,.3,1)}
-body.ready{opacity:1}
-body.leaving{opacity:0}
-#earth-bg{position:fixed;left:-18vw;bottom:-32vh;width:min(110vh,105vw);height:min(110vh,105vw);min-width:650px;min-height:650px;pointer-events:none;z-index:0;filter:blur(14px);opacity:.78;view-transition-name:earth}
-#earth-bg svg{width:100%;height:100%;display:block;overflow:visible}
-header,#grid{position:relative;z-index:1}
+html,body{margin:0;padding:0;background:#000;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+#bg3d{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none;will-change:filter}
+#home-ui{position:relative;z-index:1;min-height:100vh;transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1)}
+body.in-sub #home-ui{opacity:0;pointer-events:none;transform:scale(.97)}
 header{text-align:center;padding:48px 16px 24px}
 header h1{margin:0;font-size:clamp(28px,5vw,48px)}
 header p{color:#8ab;margin:8px 0 0;font-size:clamp(14px,2vw,18px)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;max-width:1100px;margin:24px auto 60px;padding:0 20px}
-.card{display:block;text-decoration:none;color:inherit;background:rgba(11,17,24,.8);backdrop-filter:blur(10px);border:0;box-shadow:0 4px 20px rgba(0,0,0,.55),0 0 14px rgba(80,170,255,.08);border-radius:14px;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
-a.card:hover{transform:translateY(-4px);background:rgba(14,24,36,.88);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 26px rgba(90,185,255,.32)}
+.card{display:block;text-decoration:none;color:inherit;background:rgba(11,17,24,.78);backdrop-filter:blur(10px);border:0;box-shadow:0 4px 20px rgba(0,0,0,.55),0 0 14px rgba(80,170,255,.1);border-radius:14px;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+a.card:hover{transform:translateY(-4px);background:rgba(14,24,36,.88);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 28px rgba(90,185,255,.35)}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#000}
 .card .b{padding:14px}
 .card h3{margin:0 0 4px;font-size:18px}
@@ -25,23 +20,274 @@ a.card:hover{transform:translateY(-4px);background:rgba(14,24,36,.88);box-shadow
 .tag{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
 .live{background:#12351f;color:#6f6}.soon{background:#2a2410;color:#fc6}
 .card.disabled{opacity:.6;cursor:default}
+
+#viewer{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .6s cubic-bezier(.16,1,.3,1)}
+body.in-sub #viewer{opacity:1;pointer-events:auto}
+#frame-wrap{width:min(calc(100vh - 48px),calc(100vw - 48px));aspect-ratio:1/1;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 46px rgba(60,150,235,.24)}
+#app-frame{width:100%;height:100%;border:0;display:block;background:#000}
+
+#homebtn{position:fixed;left:16px;top:16px;z-index:3;display:inline-flex;flex-direction:column;align-items:center;gap:6px;color:#fff;background:transparent;border:0;padding:8px 10px;font:700 13px system-ui,sans-serif;text-decoration:none;text-align:center;line-height:1.15;cursor:pointer;opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px rgba(80,180,255,.8));transition:opacity .45s ease .25s,filter .18s ease}
+body.in-sub #homebtn{opacity:1;pointer-events:auto}
+#homebtn:hover{filter:drop-shadow(0 0 22px rgba(110,210,255,1))}
+#earth-slot{width:46px;height:46px;display:block}
+@media (min-width:900px) and (min-aspect-ratio:4/3){
+  #homebtn{left:auto;right:calc(50vw + (100vh - 48px) / 2 + 20px);top:50%;transform:translateY(-50%)}
+}
 </style></head><body>
-<div id="earth-bg" aria-hidden="true"><svg viewBox="0 0 400 400"><defs><radialGradient id="eglow" cx="50%" cy="50%" r="50%"><stop offset="55%" stop-color="#3fa9ff" stop-opacity=".45"/><stop offset="100%" stop-color="#3fa9ff" stop-opacity="0"/></radialGradient><radialGradient id="eocean" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#6be0ff"/><stop offset="52%" stop-color="#1d6fd1"/><stop offset="100%" stop-color="#061c40"/></radialGradient><clipPath id="eclip"><circle cx="200" cy="200" r="165"/></clipPath></defs><circle cx="200" cy="200" r="198" fill="url(#eglow)"/><circle cx="200" cy="200" r="165" fill="url(#eocean)"/><g clip-path="url(#eclip)"><path d="M75 130c35-35 80-22 92 12s-24 46-12 82 24 58 0 82-70-24-82-70 0-82 2-106z" fill="#4ec26b"/><path d="M222 95c35-12 82 12 94 46s-12 58-35 70-46-12-58-35-24-70-1-81zM234 224c24-12 70 12 82 46s-24 70-58 70-46-35-35-70 0-35 11-46z" fill="#3da858"/><path d="M95 142c48-24 106-12 140 12M165 258c48-12 94 0 130 24M110 200c40-10 85 5 115 20" stroke="#fff" stroke-opacity=".35" stroke-width="14" stroke-linecap="round" fill="none"/></g></svg></div>
-<header><h1>Savio's Research</h1><p>Interactive visual explainers. More coming soon.</p></header>
-<div id="grid"></div>
+<canvas id="bg3d" aria-hidden="true"></canvas>
+
+<div id="home-ui">
+  <header><h1>Savio's Research</h1><p>Interactive visual explainers. More coming soon.</p></header>
+  <div id="grid"></div>
+</div>
+
+<div id="viewer">
+  <div id="frame-wrap"><iframe id="app-frame" title="Interactive explainer"></iframe></div>
+</div>
+
+<a href="#home" id="homebtn" title="Back home">
+  <span id="earth-slot" aria-hidden="true"></span>
+  <span>&larr; Back home</span>
+</a>
+
 <script>
 // Add new projects here. Set url to '' for "coming soon".
 const projects=[
- {title:"Cosmic Microwave Background",desc:"Zoom from Earth to the edge of the observable universe and see why we can't look further.",img:"assets/cmb.svg",url:"cmb.html"},
- {title:"Measuring with Light Speed",desc:"How radar, lasers and parallax tell us how far away things are.",img:"assets/lightspeed.svg",url:"lightspeed.html"},
+ {id:"cmb",title:"Cosmic Microwave Background",desc:"Zoom from Earth to the edge of the observable universe and see why we can't look further.",img:"assets/cmb.svg",url:"cmb.html"},
+ {id:"lightspeed",title:"Measuring with Light Speed",desc:"How radar, lasers and parallax tell us how far away things are.",img:"assets/lightspeed.svg",url:"lightspeed.html"},
  {title:"Coming soon",desc:"Next project",img:"assets/soon.svg",url:""},
  {title:"Coming soon",desc:"Next project",img:"assets/soon.svg",url:""}
 ];
 document.getElementById('grid').innerHTML=projects.map(p=>{
  const live=!!p.url,tag=live?'<span class="tag live">Open</span>':'<span class="tag soon">Coming soon</span>';
  const inner=`<img src="${p.img}" alt=""><div class="b"><h3>${p.title}</h3><p>${p.desc}</p>${tag}</div>`;
- return live?`<a class="card" href="${p.url}">${inner}</a>`:`<div class="card disabled">${inner}</div>`}).join('');
-requestAnimationFrame(()=>document.body.classList.add('ready'));
-window.addEventListener('pageshow',e=>{if(e.persisted){document.body.classList.remove('leaving');document.body.classList.add('ready')}});
-document.getElementById('grid').addEventListener('click',e=>{const a=e.target.closest('a.card[href]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(CSS.supports('view-transition-name','earth'))return;e.preventDefault();const href=a.href;document.body.classList.add('leaving');setTimeout(()=>{location.href=href},480)});
+ return live?`<a class="card" data-id="${p.id}" href="${p.url}">${inner}</a>`:`<div class="card disabled">${inner}</div>`;
+}).join('');
+
+const appFrame=document.getElementById('app-frame');
+const homeBtn=document.getElementById('homebtn');
+let inSub=false,targetP=0,currentP=0,animStart=0,animFrom=0,animDur=900;
+
+function openProject(p,push=true){
+ if(!p||!p.url)return;
+ const src=p.url+'?embed=1';
+ if(!appFrame.src.endsWith(src))appFrame.src=src;
+ inSub=true;
+ document.body.classList.add('in-sub');
+ animFrom=currentP;targetP=1;animStart=performance.now();
+ if(push)history.pushState({id:p.id},'','#'+p.id);
+}
+function goHome(push=true){
+ inSub=false;
+ document.body.classList.remove('in-sub');
+ animFrom=currentP;targetP=0;animStart=performance.now();
+ if(push)history.pushState({},'',location.pathname+location.search);
+ setTimeout(()=>{if(!inSub)appFrame.src='about:blank'},650);
+}
+document.getElementById('grid').addEventListener('click',e=>{
+ const a=e.target.closest('a.card[data-id]');
+ if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();
+ openProject(projects.find(p=>p.id===a.dataset.id));
+});
+homeBtn.addEventListener('click',e=>{
+ if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();
+ goHome();
+});
+window.addEventListener('popstate',()=>{
+ const id=location.hash.slice(1);
+ const p=projects.find(x=>x.id===id);
+ if(p)openProject(p,false);else goHome(false);
+});
+if(location.hash){
+ const p=projects.find(x=>x.id===location.hash.slice(1));
+ if(p){openProject(p,false);currentP=1;targetP=1;}
+}
+</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const canvas=document.getElementById('bg3d');
+const slot=document.getElementById('earth-slot');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(40,window.innerWidth/window.innerHeight,0.1,100);
+camera.position.set(0,0,10);
+
+// Starfield
+const starCount=900,starPos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+ starPos[i*3]=(Math.random()-0.5)*36;
+ starPos[i*3+1]=(Math.random()-0.5)*24;
+ starPos[i*3+2]=-6-Math.random()*18;
+}
+const starGeo=new THREE.BufferGeometry();
+starGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xbfe4ff,size:0.045,transparent:true,opacity:0.75}));
+scene.add(stars);
+
+// Periodic 2D value noise for seamless 360° Earth texture
+function hash2(ix,iy,px){
+ const x=((ix%px)+px)%px;
+ let n=Math.sin(x*127.1+iy*311.7)*43758.5453;
+ return n-Math.floor(n);
+}
+function noise2(x,y,px){
+ const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+ const ux=fx*fx*(3-2*fx),uy=fy*fy*(3-2*fy);
+ const a=hash2(ix,iy,px),b=hash2(ix+1,iy,px),c=hash2(ix,iy+1,px),d=hash2(ix+1,iy+1,px);
+ return a+(b-a)*ux+(c-a)*uy+(a-b-c+d)*ux*uy;
+}
+function fbm(u,v,base){
+ let val=0,amp=0.5,freq=base;
+ for(let o=0;o<5;o++){val+=amp*noise2(u*freq,v*freq,freq);freq*=2;amp*=0.5;}
+ return val;
+}
+
+// Paint procedural Earth + Cloud textures
+function makeEarthTexture(){
+ const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
+ for(let y=0;y<H;y++){
+  const v=y/H,lat=Math.abs(v-0.5)*2;
+  for(let x=0;x<W;x++){
+   const u=x/W,idx=(y*W+x)*4;
+   const n=fbm(u,v,4);
+   const ice=lat>0.82+(n-0.5)*0.12;
+   let r,g,b;
+   if(ice){r=228;g=242;b=255;}
+   else if(n>0.515){
+    const h=Math.min(1,(n-0.515)/0.25);
+    r=46+h*72;g=138+h*38;b=72+h*18;
+   }else{
+    const depth=Math.max(0,(0.515-n)/0.35);
+    r=14+ (1-depth)*28;g=58+(1-depth)*78;b=130+(1-depth)*82;
+   }
+   d[idx]=r;d[idx+1]=g;d[idx+2]=b;d[idx+3]=255;
+  }
+ }
+ ctx.putImageData(img,0,0);
+ const tex=new THREE.CanvasTexture(c);
+ tex.wrapS=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;
+ return tex;
+}
+
+function makeCloudTexture(){
+ const W=1024,H=512,c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;
+ for(let y=0;y<H;y++){
+  const v=y/H;
+  for(let x=0;x<W;x++){
+   const u=x/W,idx=(y*W+x)*4;
+   const n=fbm(u+0.3,v+0.1,5);
+   const a=Math.max(0,(n-0.54)/0.26);
+   d[idx]=255;d[idx+1]=255;d[idx+2]=255;d[idx+3]=Math.min(200,a*210);
+  }
+ }
+ ctx.putImageData(img,0,0);
+ const tex=new THREE.CanvasTexture(c);
+ tex.wrapS=THREE.RepeatWrapping;
+ return tex;
+}
+
+const earthGroup=new THREE.Group();
+earthGroup.rotation.z=0.32;
+scene.add(earthGroup);
+
+const earthMesh=new THREE.Mesh(
+ new THREE.SphereGeometry(1,64,64),
+ new THREE.MeshPhongMaterial({map:makeEarthTexture(),shininess:22,specular:new THREE.Color(0x285a8a)})
+);
+earthGroup.add(earthMesh);
+
+const cloudMesh=new THREE.Mesh(
+ new THREE.SphereGeometry(1.018,64,64),
+ new THREE.MeshPhongMaterial({map:makeCloudTexture(),transparent:true,opacity:0.75,depthWrite:false})
+);
+earthGroup.add(cloudMesh);
+
+// Soft Fresnel atmosphere glow
+const atmoMat=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,side:THREE.BackSide,blending:THREE.AdditiveBlending,
+ uniforms:{glowColor:{value:new THREE.Color(0x55b8ff)}},
+ vertexShader:`varying vec3 vNormal;varying vec3 vView;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform vec3 glowColor;varying vec3 vNormal;varying vec3 vView;
+  void main(){float i=pow(0.68-dot(vNormal,vView),3.0);gl_FragColor=vec4(glowColor,1.0)*clamp(i,0.0,1.0)*1.35;}`
+});
+earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.13,48,48),atmoMat));
+
+// Lighting
+scene.add(new THREE.AmbientLight(0x4a76a8,1.35));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);
+sun.position.set(5,3,6);
+scene.add(sun);
+const rim=new THREE.DirectionalLight(0x5cc4ff,1.2);
+rim.position.set(-6,-2,-4);
+scene.add(rim);
+
+let mx=0,my=0,hoverBtn=false;
+window.addEventListener('pointermove',e=>{mx=(e.clientX/window.innerWidth-0.5);my=(e.clientY/window.innerHeight-0.5);});
+homeBtn.addEventListener('mouseenter',()=>hoverBtn=true);
+homeBtn.addEventListener('mouseleave',()=>hoverBtn=false);
+
+function resize(){
+ renderer.setSize(window.innerWidth,window.innerHeight,false);
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+resize();
+
+function easeOutExpoLike(t){return t>=1?1:1-Math.pow(1-t,3.4);}
+
+function animate(now){
+ requestAnimationFrame(animate);
+ const W=window.innerWidth,H=window.innerHeight;
+
+ // Smooth transition progress
+ if(currentP!==targetP){
+  const raw=Math.min(1,(now-animStart)/animDur);
+  const eased=easeOutExpoLike(raw);
+  currentP=animFrom+(targetP-animFrom)*eased;
+  if(raw>=1)currentP=targetP;
+ }
+
+ // Home Earth target (big, lower-left corner)
+ const homeX=W*0.07,homeY=H*0.93,homeR=Math.max(260,Math.min(H,W)*0.48);
+
+ // Sub-page Earth target (inside #earth-slot)
+ const r=slot.getBoundingClientRect();
+ const floatY=Math.sin(now*0.0022)*4;
+ const subX=r.left+r.width/2,subY=r.top+r.height/2+floatY;
+ const subR=(r.width*0.5)*(hoverBtn?1.08:1);
+
+ const sx=homeX+(subX-homeX)*currentP;
+ const sy=homeY+(subY-homeY)*currentP;
+ const sr=homeR+(subR-homeR)*currentP;
+
+ // Project 2D screen target to 3D world coordinates at z=0
+ const fovRad=camera.fov*Math.PI/180;
+ const visH=2*camera.position.z*Math.tan(fovRad/2);
+ const visW=visH*(W/H);
+ earthGroup.scale.setScalar((sr/H)*visH);
+ earthGroup.position.set((sx/W-0.5)*visW+mx*(1-currentP)*0.2,(0.5-sy/H)*visH-my*(1-currentP)*0.2,0);
+
+ // Blur on home screen -> crisp in back button
+ const blurPx=12*(1-currentP);
+ canvas.style.filter=blurPx>0.2?`blur(${blurPx.toFixed(1)}px)`:'none';
+
+ // Continuous planet & cloud rotation + subtle star drift
+ earthMesh.rotation.y=now*0.00014;
+ cloudMesh.rotation.y=now*0.00019;
+ stars.rotation.y=now*0.000015+mx*0.03;
+ stars.rotation.x=my*0.02;
+
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
 </script></body></html>
