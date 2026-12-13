@@ -266,8 +266,8 @@ const atmoMat=new THREE.ShaderMaterial({
 });
 earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.055,64,64),atmoMat));
 
-let mx=0,my=0,hoverBtn=false;
-window.addEventListener('pointermove',e=>{mx=(e.clientX/window.innerWidth-0.5);my=(e.clientY/window.innerHeight-0.5);});
+let mx=0,my=0,smx=0,smy=0,hoverBtn=false;
+window.addEventListener('pointermove',e=>{if(!inSub){mx=(e.clientX/window.innerWidth-0.5);my=(e.clientY/window.innerHeight-0.5);}});
 homeBtn.addEventListener('mouseenter',()=>hoverBtn=true);
 homeBtn.addEventListener('mouseleave',()=>hoverBtn=false);
 
@@ -306,22 +306,22 @@ function animate(now){
  const sy=homeY+(subY-homeY)*currentP;
  const sr=homeR+(subR-homeR)*currentP;
 
+ // Smooth mouse parallax (disabled in sub-menus so interactive area never jumps)
+ const tx=inSub?0:mx,ty=inSub?0:my;
+ smx+=(tx-smx)*0.05;smy+=(ty-smy)*0.05;
+
  // Project 2D screen target to 3D world coordinates at z=0
  const fovRad=camera.fov*Math.PI/180;
  const visH=2*camera.position.z*Math.tan(fovRad/2);
  const visW=visH*(W/H);
  earthGroup.scale.setScalar((sr/H)*visH);
- earthGroup.position.set((sx/W-0.5)*visW+mx*(1-currentP)*0.2,(0.5-sy/H)*visH-my*(1-currentP)*0.2,0);
-
- // Blur on home screen -> crisp in back button
- const blurPx=12*(1-currentP);
- canvas.style.filter=blurPx>0.2?`blur(${blurPx.toFixed(1)}px)`:'none';
+ earthGroup.position.set((sx/W-0.5)*visW+smx*(1-currentP)*0.2,(0.5-sy/H)*visH-smy*(1-currentP)*0.2,0);
 
  // Continuous planet & cloud rotation + subtle star drift
  earthMesh.rotation.y=now*0.00011;
  earthMat.uniforms.uCloudOffset.value=now*0.000009;
- stars.rotation.y=now*0.000015+mx*0.03;
- stars.rotation.x=my*0.02;
+ stars.rotation.y=now*0.000015+smx*0.03;
+ stars.rotation.x=smy*0.02;
 
  renderer.render(scene,camera);
 }
