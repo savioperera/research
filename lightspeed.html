@@ -2,9 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Measuring Distance with Light Speed</title>
 <style>
 @view-transition{navigation:auto}
-::view-transition-group(earth){animation-duration:.45s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-group(earth){animation-duration:.85s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.65s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box}
-body{margin:0;padding:24px;background:#000;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;opacity:0;transition:opacity .26s ease}
+body{margin:0;padding:24px;background:#000;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;opacity:0;transition:opacity .55s cubic-bezier(.16,1,.3,1)}
 body.ready{opacity:1}
 body.leaving{opacity:0}
 #frame{position:relative;width:min(calc(100vh - 48px),calc(100vw - 48px));aspect-ratio:1/1;border:0;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 44px rgba(60,150,235,.22)}
@@ -295,5 +296,5 @@ let pl=null;document.getElementById('pl').onclick=function(){if(pl){clearInterva
 setMode('measure');
 requestAnimationFrame(()=>document.body.classList.add('ready'));
 window.addEventListener('pageshow',e=>{if(e.persisted){document.body.classList.remove('leaving');document.body.classList.add('ready')}});
-document.getElementById('homebtn').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(CSS.supports('view-transition-name','earth'))return;e.preventDefault();const href=e.currentTarget.href;document.body.classList.add('leaving');setTimeout(()=>{location.href=href},220)});
+document.getElementById('homebtn').addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;if(CSS.supports('view-transition-name','earth'))return;e.preventDefault();const href=e.currentTarget.href;document.body.classList.add('leaving');setTimeout(()=>{location.href=href},480)});
 </script></body></html>
