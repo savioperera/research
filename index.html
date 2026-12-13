@@ -2,14 +2,20 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Savio's Research</title>
 <style>
+@view-transition{navigation:auto}
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;min-height:100vh}
+body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;min-height:100vh;position:relative;overflow-x:hidden;opacity:0;transition:opacity .26s ease}
+body.ready{opacity:1}
+body.leaving{opacity:0}
+#earth-bg{position:fixed;left:-14vw;bottom:-38vw;width:76vw;height:76vw;max-width:1050px;max-height:1050px;min-width:500px;min-height:500px;pointer-events:none;z-index:0;filter:blur(18px);opacity:.72}
+#earth-bg svg{width:100%;height:100%;display:block;overflow:visible}
+header,#grid{position:relative;z-index:1}
 header{text-align:center;padding:48px 16px 24px}
 header h1{margin:0;font-size:clamp(28px,5vw,48px)}
 header p{color:#8ab;margin:8px 0 0;font-size:clamp(14px,2vw,18px)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;max-width:1100px;margin:24px auto 60px;padding:0 20px}
-.card{display:block;text-decoration:none;color:inherit;background:#0b1118;border:1px solid #1d2c3b;border-radius:14px;overflow:hidden;transition:.2s}
-a.card:hover{transform:translateY(-4px);border-color:#6cf;box-shadow:0 8px 24px rgba(80,170,255,.2)}
+.card{display:block;text-decoration:none;color:inherit;background:rgba(11,17,24,.8);backdrop-filter:blur(10px);border:0;box-shadow:0 4px 20px rgba(0,0,0,.55),0 0 14px rgba(80,170,255,.08);border-radius:14px;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+a.card:hover{transform:translateY(-4px);background:rgba(14,24,36,.88);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 26px rgba(90,185,255,.32)}
 .card img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#000}
 .card .b{padding:14px}
 .card h3{margin:0 0 4px;font-size:18px}
@@ -18,6 +24,7 @@ a.card:hover{transform:translateY(-4px);border-color:#6cf;box-shadow:0 8px 24px 
 .live{background:#12351f;color:#6f6}.soon{background:#2a2410;color:#fc6}
 .card.disabled{opacity:.6;cursor:default}
 </style></head><body>
+<div id="earth-bg" aria-hidden="true"><svg viewBox="0 0 400 400"><defs><radialGradient id="eglow" cx="50%" cy="50%" r="50%"><stop offset="55%" stop-color="#3fa9ff" stop-opacity=".45"/><stop offset="100%" stop-color="#3fa9ff" stop-opacity="0"/></radialGradient><radialGradient id="eocean" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#6be0ff"/><stop offset="52%" stop-color="#1d6fd1"/><stop offset="100%" stop-color="#061c40"/></radialGradient><clipPath id="eclip"><circle cx="200" cy="200" r="165"/></clipPath></defs><circle cx="200" cy="200" r="198" fill="url(#eglow)"/><circle cx="200" cy="200" r="165" fill="url(#eocean)"/><g clip-path="url(#eclip)"><path d="M75 130c35-35 80-22 92 12s-24 46-12 82 24 58 0 82-70-24-82-70 0-82 2-106z" fill="#4ec26b"/><path d="M222 95c35-12 82 12 94 46s-12 58-35 70-46-12-58-35-24-70-1-81zM234 224c24-12 70 12 82 46s-24 70-58 70-46-35-35-70 0-35 11-46z" fill="#3da858"/><path d="M95 142c48-24 106-12 140 12M165 258c48-12 94 0 130 24M110 200c40-10 85 5 115 20" stroke="#fff" stroke-opacity=".35" stroke-width="14" stroke-linecap="round" fill="none"/></g></svg></div>
 <header><h1>Savio's Research</h1><p>Interactive visual explainers. More coming soon.</p></header>
 <div id="grid"></div>
 <script>
@@ -32,4 +39,7 @@ document.getElementById('grid').innerHTML=projects.map(p=>{
  const live=!!p.url,tag=live?'<span class="tag live">Open</span>':'<span class="tag soon">Coming soon</span>';
  const inner=`<img src="${p.img}" alt=""><div class="b"><h3>${p.title}</h3><p>${p.desc}</p>${tag}</div>`;
  return live?`<a class="card" href="${p.url}">${inner}</a>`:`<div class="card disabled">${inner}</div>`}).join('');
+requestAnimationFrame(()=>document.body.classList.add('ready'));
+window.addEventListener('pageshow',e=>{if(e.persisted){document.body.classList.remove('leaving');document.body.classList.add('ready')}});
+document.getElementById('grid').addEventListener('click',e=>{const a=e.target.closest('a.card[href]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();document.body.classList.add('leaving');setTimeout(()=>{location.href=a.href},220)});
 </script></body></html>
