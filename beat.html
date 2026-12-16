@@ -18,8 +18,12 @@ footer{margin:24px 0}a{color:#95eaff}
 .key div:last-child b::before{color:#b398ff;box-shadow:0 0 0 4px #b398ff44}
 summary{cursor:pointer;padding:8px 0;color:#95eaff}
 details details{margin-left:14px}
-.reflection{max-width:680px;margin:30px auto;text-align:center;text-wrap:balance}
-.reflection p{margin:0 0 12px;color:#ffe1ac;font:italic clamp(20px,3vw,27px)/1.45 Georgia,serif}
+@media (forced-colors:none){
+ html{scrollbar-width:none}
+ html::-webkit-scrollbar{display:none}
+}
+.reflection{max-width:940px;margin:30px auto;text-align:center;text-wrap:balance}
+.reflection p{margin:0 0 12px;color:#ffe1ac;font:italic clamp(18px,2.45vw,24px)/1.45 Georgia,serif}
 .reflection figcaption{color:#9edff1;font-size:14px;letter-spacing:.035em}
 #scope.cosmic{color:#f3cf9f;animation:appear 1.2s ease}
 @keyframes appear{from{opacity:.25}to{opacity:1}}
