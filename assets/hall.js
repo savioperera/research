@@ -19,10 +19,22 @@ function createHall(ac,clocks,trios){
  }
  room.buffer=impulse;wet.gain.value=.36
  mix.connect(tone);tone.connect(room);room.connect(wet);wet.connect(limiter)
- const wave=ac.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.29,.15,.06,.04,.015]))
+ // Harmonics above the fundamental, from the solo flute to the full ensemble.
+ const voices=[
+  [.09,.035,.006,.002,0], // Tubulin
+  [.21,.10,.035,.012,.004], // Microtubule
+  [.32,.18,.08,.04,.018], // Neuron
+  [.29,.15,.06,.04,.015], // Network
+  [.14,.26,.09,.025,.01], // Brain
+  [.34,.15,.085,.035,.015], // Human
+  [.38,.13,.04,.012,.004], // Earth
+  [.25,.10,.05,.02,.01], // Solar system
+  [.32,.21,.09,.05,.02] // Milky Way
+ ].map(h=>ac.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,...h])))
+ const wave=voices[3]
  function part(freq,pan,rich){
   const osc=ac.createOscillator(),gain=ac.createGain(),stereo=ac.createStereoPanner()
-  if(rich)osc.setPeriodicWave(wave)
+  if(rich)osc.setPeriodicWave(rich)
   osc.frequency.value=freq;gain.gain.value=0;stereo.pan.value=pan
   osc.connect(gain);gain.connect(stereo);stereo.connect(mix);osc.start()
   return (level,bend,lag)=>{
@@ -32,14 +44,15 @@ function createHall(ac,clocks,trios){
  }
  const strings=clocks.map((o,i)=>{
   const pan=(i%3-1)*.56
-  const bell=part(o.pitch*(o.pitch<220?6:3),pan,false)
-  const harmony=part(o.pitch*(o.pitch<220?1.5:.75),-pan*.7,true)
-  return [part(o.pitch,pan,true),part(o.pitch/2,-pan,false),part(o.pitch*2,-pan*.7,false),bell,harmony,part(o.pitch*3,-pan,false)]
+  const pitch=i===0?o.pitch/2:o.pitch
+  const bell=part(pitch*(pitch<220?6:3),pan,false)
+  const harmony=part(pitch*(pitch<220?1.5:.75),-pan*.7,voices[i])
+  return [part(pitch,pan,voices[i]),part(pitch/2,-pan,false),part(pitch*2,-pan*.7,false),bell,harmony,part(pitch*3,-pan,false)]
  })
  const bass=trios.map(g=>{
   let pitch=g.members[2].pitch
   while(pitch>110)pitch/=2
-  return part(pitch,0,true)
+  return part(pitch,0,wave)
  })
  function update(mass,glints,coordination,activeTrios=trios){
   activeTrios.forEach((g,i)=>{
@@ -49,7 +62,8 @@ function createHall(ac,clocks,trios){
    g.members.forEach((o,j)=>{
     const id=3*i+j
     const [body,low,air,bell,harmony,third]=strings[id]
-    const level=(.009+.092*o.beat)*o.amplitude*o.weight/Math.sqrt(mass)
+    const flute=id===0
+    const level=(flute ? .015+.064*o.beat : .009+.092*o.beat)*o.amplitude*o.weight/Math.sqrt(mass)
     const bend=150*Math.log2(o.speed/o.rate)+(o.shift||0)*600
     const energy=k=>{
      if(!o.modes)return 0
@@ -57,12 +71,12 @@ function createHall(ac,clocks,trios){
      const band=o.modes.filter(m=>Math.round(m.order)-1===k)
      return Math.tanh(Math.sqrt(band.reduce((s,m)=>s+m.energy**2,0)/Math.max(1,band.length)))
     }
-    body(level*(1+.34*energy(0)),bend,.045+.16*(1-o.rate))
-    low(level*(o.pitch<110?.26:.65),bend-2,.24)
-    air(level*(.12+.28*strength+.56*energy(1)),bend+3,.15)
-    third(level*.42*energy(2),bend,.2)
+    body(level*(1+.34*energy(0)),bend,flute ? .145 : .045+.16*(1-o.rate))
+    low(level*(flute ? .38 : o.pitch<110?.26:.65),bend-2,.24)
+    air(level*(flute ? .22 : 1)*(.12+.28*strength+.56*energy(1)),bend+3,.15)
+    third(level*(flute ? .07 : .42)*energy(2),bend,.2)
     // No beat generator: each envelope follows its own visual marker.
-    bell(.024*o.weight*glints[id],bend,.025)
+    bell((flute ? .012 : .024)*o.weight*glints[id],bend,flute ? .055 : .025)
     harmony(.043*o.weight*coordination[id]*(.72+.28*o.beat),bend,.38)
    })
   })

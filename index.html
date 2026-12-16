@@ -70,7 +70,7 @@ let inSub=false,targetP=0,currentP=0,animStart=0,animFrom=0,animDur=900;
 
 function openProject(p,push=true){
  if(!p||!p.url)return;
- const src=p.url+'?embed=1'+(p.id==='beat'?'&v=12b11e3':'');
+ const src=p.url+'?embed=1'+(p.id==='beat'?'&v=soft-flute':'');
  if(!appFrame.src.endsWith(src))appFrame.src=src;
  inSub=true;
  document.body.classList.add('in-sub');

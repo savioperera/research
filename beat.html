@@ -87,7 +87,7 @@ details details{margin-left:14px}
 <p id="peakList"></p>
 <p>The groups of three illustrate the nested resonance pattern described in <a target="_blank" rel="noopener" href="https://www.mdpi.com/2504-3110/4/2/11">Saxena, Bandyopadhyay et al. (2020), Figure 3</a>.</p>
 <p>Tubulin · 30–450 MHz, 1–250 GHz, 20–350 THz<br>Microtubule · 10–300 kHz, 10–230 MHz, 1–20 GHz<br>Neuron · 50 Hz–2.5 kHz, 2.5–250 kHz, 1–30 MHz</p>
-<p>These are reported scan ranges. The animation uses nine randomized rates spaced across a broad range. Each rate maps to the nearest note in a pentatonic scale after multiplication by 880. Pitch bends follow changes in speed. The three groups, musical mapping and interactions are illustrative. Brief ratio matches can occur by chance.</p>
+<p>These are reported scan ranges. The animation uses nine randomized rates spaced across a broad range. Each rate maps to the nearest note in a pentatonic scale after multiplication by 880. Tubulin plays one octave lower for a softer tone. Pitch bends follow changes in speed. The three groups, musical mapping and interactions are illustrative. Brief ratio matches can occur by chance.</p>
 </details>
 </div>
 <script src="assets/collective.js"></script>
@@ -97,7 +97,7 @@ details details{margin-left:14px}
 <script src="assets/entrainment.js"></script>
 <script src="assets/comparison.js"></script>
 <script src="assets/timing.js"></script>
-<script src="assets/hall.js"></script>
+<script src="assets/hall.js?v=soft-flute"></script>
 <script>
 (()=>{
 const root=document.getElementById('universal-beat'),q=s=>root.querySelector(s),cv=q('canvas'),c=cv.getContext('2d'),slider=q('input'),[play,sound]=root.querySelectorAll('.viz-controls button'),names=['Tubulin protein','Microtubule','Neuron','Neural network','Brain','Human','Earth','Solar system','Milky Way','Observable universe'],tau=2*Math.PI,{sin,cos,exp}=Math
