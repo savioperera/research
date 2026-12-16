@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Beat of the Universe</title>
+<style>
+body{--foreground:#edf7ff;--background:#000;--viz-series-1:#53cfec;--viz-series-2:#b398ff;--viz-series-3:#ffbd70;background:#000;color:var(--foreground);font:16px/1.5 system-ui;margin:0 auto;max-width:940px;padding:20px}
+h2{font:normal clamp(24px,4vw,40px) Georgia;margin:0}
+.text-small,footer{font-size:14px;color:#b2c6df}
+input{width:100%;margin:10px 0;accent-color:#53cfec}
+button{border:1px solid #617395;border-radius:30px;font:inherit;padding:9px 18px;color:inherit;background:#17243d;cursor:pointer}
+.btn-primary{background:#95eaff;color:#070c19}
+footer{margin:24px 0}a{color:#95eaff}
+#scope{min-height:3em;text-wrap:pretty}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 22px;border-block:1px solid #233242;padding:15px 0}
+.key b{display:block;color:#edf7ff;margin-bottom:3px}
+.key b::before{content:"";display:inline-block;width:9px;height:9px;margin-right:10px;border-radius:50%;background:currentColor;color:#53cfec}
+.key div:nth-child(2) b::before{color:white;box-shadow:0 0 8px white}
+.key div:nth-child(3) b::before{color:#ffe59a;background:transparent;outline:2px solid;box-shadow:0 0 9px}
+.key div:last-child b::before{color:#b398ff;box-shadow:0 0 0 4px #b398ff44}
+summary{cursor:pointer;padding:8px 0;color:#95eaff}
+details details{margin-left:14px}
+#scope.cosmic{color:#f3cf9f;animation:appear 1.2s ease}
+@keyframes appear{from{opacity:.25}to{opacity:1}}
+@media(max-width:560px){#scope{min-height:4.5em}}
+</style><link rel="stylesheet" href="assets/research.css">
+<body>
+<div id="universal-beat">
+<h2>The beat of the universe</h2>
+<div class="text-small" aria-live="polite" id="scope"></div>
+<div id="location" style="text-align:center;font:20px Georgia,serif;min-height:1.3em"></div>
+<canvas style="width:100%;height:566px;display:block" role="img" aria-label="Each dot follows its oscillator's phase along its own wave. Dots pulse near the center when their rhythms crest together."></canvas>
+<label class="form-label">Zoom · <span id="stage"></span><input class="form-range" type="range" min="0" max="9" step=".001" value="0" list="scales"></label>
+<datalist id="scales"></datalist>
+<div class="viz-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<button class="btn btn-primary">Play journey</button><button class="btn">Sound off</button>
+</div>
+<p id="comparison" class="text-small" style="margin-top:14px"></p>
+<section class="key text-small" aria-label="Reading the rhythms">
+<div><b>Moving dot</b>Each dot tracks one cycle. Faster rhythms cross the string more often.</div>
+<div><b>White ripple</b>Two dots crossed the center together. Listen for a chime. Chance meetings count too.</div>
+<div><b>Gold ring</b>A pair held steadier timing than its uncoupled copy for at least 24 seconds. Listen for sustained harmony.</div>
+<div><b>Object pulse</b>The object follows its rhythm and swells more when many rhythms crest together.</div>
+</section>
+<p class="text-small">Zoom out to see three strings of each color come together. The brighter wave adds their motion. Each dot keeps its own rhythm. At the final scale the whole group drives the pulse.</p>
+<details class="text-small"><summary>Explore the simulation</summary>
+<button id="scatter">Scatter rhythms</button>
+<details class="text-small" style="margin:12px 0"><summary>Timing and recovery</summary>
+<label>Model <select id="model"><option value="recursive">Mapped peaks + feedback</option><option value="mapped">Mapped peaks only</option><option value="modal">Harmonic baseline</option><option value="baseline">Original oscillators</option></select></label>
+<p>Switching restarts the same clocks. The mapped models replace harmonic spacing for tubulin and microtubules. Feedback passes the response up through groups and back down. The hierarchy is specified in advance.</p>
+<button id="sweep">Sweep probe frequencies</button>
+<p id="responseText"></p>
+<canvas id="responseGraph" style="width:100%;height:152px" hidden></canvas>
+<p>A weak simulated drive scans 0.04–3.2 Hz with all voices present and carrier motion held fixed. Curves show calculated steady-state response, not lab measurements.</p>
+<button id="detune" disabled>Shift frequency</button>
+<p id="shiftStatus" aria-live="polite"></p>
+<p>At the Milky Way or beyond, collect 64 seconds of motion. The test speeds up one voice by 20% for eight seconds, waits 20 seconds, then checks the next 64 seconds. The pair is chosen by its initial proximity to a simple ratio. A return requires the old phase relationship, not just a steady tempo.</p>
+<p id="evidence"></p>
+<p>A silent copy starts with the same phases, rates and random drift, with interactions off. We compare seven ratios over at least 24 seconds. Gold marks a pair when phase consistency reaches 0.90, its phase gap spans at most 1.8 radians and its score beats the copy by 0.15 or more. Scores range from 0 to 1. A single comparison is suggestive, not proof of cause.</p>
+<p id="result"></p>
+<p id="ratios"></p>
+<button id="probe" disabled>Test recovery</button>
+<p id="trajectory"></p>
+<p id="memory" aria-live="polite"></p>
+<p id="transient"></p>
+<p>After 16 seconds at the Milky Way or beyond, shift the first trio by half a turn. The 32-second phase test compares the original phase gaps with the final six seconds. A second test follows the next 64 seconds against an undisturbed replay with identical drift. It checks for a regular oscillation that fades. Repeat to check whether similar peaks recur.</p>
+<p>We also check six simple frequency ratios across all pairs over 64 seconds. A match or repeated transient is a candidate pattern, not proof of a separate clock.</p>
+</details>
+<details class="text-small"><summary>Rhythm spectra</summary>
+<p>At the Milky Way and beyond, all nine voices are active. Each graph shows the last 64 seconds of simulated motion, from 0 to 1 Hz. Heights are scaled separately. These are rhythm rates, not audible pitches.</p>
+<canvas id="spectra" style="width:100%;height:185px" hidden></canvas>
+<p id="finding"></p>
+<p>We check for steady phase gaps and matching dominant rates across two 32-second windows. We also look for patterns of three or more peaks repeated at different scales. Shared timing alone cannot establish a separate clock.</p>
+</details>
+</details>
+<details class="text-small"><summary>Research and frequency ranges</summary>
+<p>The mapped models use all 16 tubulin and 15 microtubule peaks tabulated in <a href="https://www.mdpi.com/1660-4601/13/11/1128" target="_blank" rel="noopener">a 2016 review</a>. For each object we compress the logarithmic spacing to span one to three times its simulated base rate. This changes the physical ratios. Other objects use illustrative harmonics.</p>
+<p id="peakList"></p>
+<p>The groups of three illustrate the nested resonance pattern described in <a target="_blank" rel="noopener" href="https://www.mdpi.com/2504-3110/4/2/11">Saxena, Bandyopadhyay et al. (2020), Figure 3</a>.</p>
+<p>Tubulin · 30–450 MHz, 1–250 GHz, 20–350 THz<br>Microtubule · 10–300 kHz, 10–230 MHz, 1–20 GHz<br>Neuron · 50 Hz–2.5 kHz, 2.5–250 kHz, 1–30 MHz</p>
+<p>These are reported scan ranges. The animation uses nine randomized rates spaced across a broad range. Each rate maps to the nearest note in a pentatonic scale after multiplication by 880. Pitch bends follow changes in speed. The three groups, musical mapping and interactions are illustrative. Brief ratio matches can occur by chance.</p>
+</details>
+</div>
+<script src="assets/collective.js"></script>
+<script src="assets/multiscale.js"></script>
+<script src="assets/modal.js"></script>
+<script src="assets/response.js"></script>
+<script src="assets/entrainment.js"></script>
+<script src="assets/comparison.js"></script>
+<script src="assets/timing.js"></script>
+<script src="assets/hall.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('universal-beat'),q=s=>root.querySelector(s),cv=q('canvas'),c=cv.getContext('2d'),slider=q('input'),[play,sound]=root.querySelectorAll('.viz-controls button'),names=['Tubulin protein','Microtubule','Neuron','Neural network','Brain','Human','Earth','Solar system','Milky Way','Observable universe'],tau=2*Math.PI,{sin,cos,exp}=Math
+let z=0,t=0,run=false,music=false,ac,last=performance.now(),w
+names.forEach((name,i)=>q('#scales').append(new Option(name,i)))
+const smooth=u=>u*u*(3-2*u)
+function scenePosition(){
+ const i=Math.min(8,Math.floor(z))
+ return i+smooth(z-i)
+}
+function label(){
+ slider.value=z
+ const stage=names[Math.round(z)]
+ const i=Math.min(8,Math.floor(z)),u=scenePosition()-i
+ const place=u>.07&&u<.93?names[i]+' → '+names[i+1]:stage
+ if(q('#location').textContent!==place)q('#location').textContent=place
+ if(q('#stage').textContent!==stage)q('#stage').textContent=stage
+ slider.setAttribute('aria-valuetext',stage)
+ const caption=z>5?'Speculative extension inspired by Bandyopadhyay’s theory. Synchronization across cosmic scales has not been established.':'Independent rhythms · inspired by Anirban Bandyopadhyay’s resonance research'
+ const scope=q('#scope')
+ if(scope.textContent!==caption)scope.textContent=caption
+ scope.classList.toggle('cosmic',z>5)
+ play.textContent=run?'Pause journey':z>=9?'Replay journey':'Play journey'
+}
+function restore(s){if(Number.isFinite(s?.privateContent?.zoom)){z=Math.max(0,Math.min(9,s.privateContent.zoom))}label()}
+restore(window.openai?.widgetState)
+window.addEventListener('openai:set_globals',e=>restore(e.detail.globals.widgetState))
+function save(){window.openai?.setWidgetState?.({modelContent:{scale:names[Math.round(z)]},privateContent:{zoom:z}})?.catch(()=>{})}
+slider.oninput=()=>{run=false;z=+slider.value;label()}
+slider.onchange=save
+play.onclick=()=>{if(z>=9)z=0;run=!run;label();save()}
+const initialSeed=crypto.getRandomValues(new Uint32Array(1))[0]
+const models={recursive:responseModel,mapped:(rng,on)=>responseModel(rng,on,false),modal:modalEnsemble,baseline:multiScale}
+let twin=matchedClocks(responseModel,initialSeed)
+q('#peakList').textContent=reportedPeaks.map((bands,i)=>names[i]+' · '+bands.map(b=>{
+ const power=Math.floor(Math.log10(b[0])/3)
+ return b.map(v=>v/1000**power).join(', ')+' '+['Hz','kHz','MHz','GHz','THz'][power]
+}).join(' / ')).join(' · ')
+let replay=null,recoveryPath=[],recoveryPeaks=[]
+let ensemble=twin.live,{clocks,trios}=ensemble
+const comparison=compareTiming()
+let test=frequencyTest(clocks),shiftRun=null,shiftResult=''
+// Rolling 14-second traces, sampled at 30 Hz. Pre-roll an uncoupled history.
+const lengthOfTrace=421
+let head=-1,traceStep=0
+function preRoll(){
+ for(const o of clocks){o.trace=new Float32Array(lengthOfTrace);o.weight=0}
+ for(let i=0;i<lengthOfTrace;i++){twin.step(1/60);twin.step(1/60);trace()}
+}
+function trace(){
+ head=(head+1)%lengthOfTrace
+ for(const o of clocks){
+  const detail=(o.modes?.slice(1).reduce((sum,m)=>sum+.19*m.x/(1+m.energy),0)||0)*Math.sqrt(2/Math.max(2,(o.modes?.length||0)-1))
+  o.trace[head]=o.amplitude*cos(o.phase)+detail
+ }
+}
+preRoll()
+function past(o,n){return o.trace[(head+1+n)%lengthOfTrace]}
+const study=timingStudy()
+const samples=[],graph=q('#spectra'),longWindow=[]
+let sustained=[]
+let tick=0,accumulator=0,analysis=null
+function resetObservation(clear=true){
+ replay=null;recoveryPath=[];q('#trajectory').textContent=''
+ if(shiftRun)clocks[test.target.fast].shift=0
+ shiftRun=null;shiftResult=''
+ longWindow.length=0;sustained=[]
+ if(clear)study.clear()
+ tick=0;samples.length=0;analysis=null;graph.hidden=true
+ q('#finding').textContent=''
+}
+q('#model').value='recursive'
+q('#model').onchange=()=>{
+ resetObservation();comparison.reset();study.trials.length=0;glints.fill(0)
+ twin=matchedClocks(models[q('#model').value],initialSeed)
+ recoveryPeaks=[];q('#responseGraph').hidden=true;q('#responseText').textContent=''
+ q('#sweep').disabled=q('#model').value==='baseline'
+ ensemble=twin.live;clocks=ensemble.clocks;trios=ensemble.trios
+ test=frequencyTest(clocks);accumulator=0;traceStep=0;preRoll()
+}
+q('#sweep').onclick=()=>{
+ const rows=sweepResponse(clocks,!!ensemble.tree)
+ const canvas=q('#responseGraph')
+ canvas.hidden=false
+ const width=canvas.clientWidth,ctx=canvas.getContext('2d')
+ canvas.width=width*2;canvas.height=304;ctx.scale(2,2);ctx.font='12px system-ui'
+ const colors=['#53cfec','#b398ff','#ffbd70','#edf7ff']
+ ;[0,1,9,12].forEach((id,i)=>{
+  const peak=rows.reduce((a,b)=>a.levels[id]>b.levels[id]?a:b)
+  ctx.strokeStyle=ctx.fillStyle=colors[i]
+  ctx.fillText(['Tubulin','Microtubule','First trio','All voices'][i],0,25+i*37)
+  ctx.fillText(peak.hz.toFixed(2)+' Hz',width-54,25+i*37)
+  ctx.beginPath()
+  rows.forEach((r,j)=>ctx.lineTo(84+(width-146)*j/240,34+i*37-30*r.levels[id]/peak.levels[id]))
+  ctx.stroke()
+ })
+ q('#responseText').textContent='Peak response · logarithmic frequency axis, each curve scaled separately'
+}
+q('#detune').onclick=()=>{
+ if(shiftRun||longWindow.length<256||study.remaining||replay)return
+ const before=longWindow.slice(-256)
+ resetObservation();comparison.reset()
+ shiftRun={before,during:[],after:[],steps:0}
+}
+function shiftStep(){
+ const r=shiftRun
+ r.steps++
+ clocks[test.target.fast].shift=r.steps<=480?.2:0
+ if(r.steps<=480){
+  test.shift(clocks,1/60);test.shift(twin.control.clocks,1/60)
+ }
+ if(r.steps%15!==0)return
+ const phases=clocks.map(o=>o.phase)
+ if(r.steps<=480)r.during.push(phases)
+ if(r.steps>1680)r.after.push(phases)
+ if(r.steps===5520){
+  const a=test.outcome(r.before,r.during,r.after)
+  shiftResult=a.initial===null?'No stable starting relationship.':!a.broken?'The shift did not break the original relationship.':
+   a.restored?'The original timing returned.':'The original timing did not return within the test.'
+  shiftRun=null
+ }
+}
+q('#scatter').onclick=()=>{
+ clocks.forEach((o,i)=>{o.phase=twin.control.clocks[i].phase=tau*Math.random()})
+ comparison.reset()
+ glints.fill(0)
+ resetObservation()
+}
+q('#probe').onclick=()=>{
+ const copy=twin.snapshot()
+ if(study.disturb(clocks)){
+  for(const o of twin.control.clocks.slice(0,3))o.phase+=Math.PI
+  comparison.reset();glints.fill(0)
+  resetObservation(false);replay=copy;q('#probe').disabled=true
+ }
+}
+function observe(){
+ if(++tick%15)return
+ if(replay){
+  recoveryPath.push(recoveryPoint(clocks,replay.clocks))
+  q('#trajectory').textContent='Comparing with undisturbed replay · '+Math.ceil((256-recoveryPath.length)/4)+' s left'
+  if(recoveryPath.length===256){
+   const r=recoveryStats(recoveryPath)
+   replay=null;recoveryPeaks.push(r.peak)
+   const recent=recoveryPeaks.slice(-3)
+   const repeated=recent.length===3&&recent.every(Boolean)&&Math.max(...recent)-Math.min(...recent)<=1/16
+   q('#trajectory').textContent=(r.returned?'Close to replay for the final 8 seconds. ':'Still different from replay. ')+
+    (r.peak?'Fading oscillation near '+r.peak.toFixed(2)+' Hz. ':'No regular fading oscillation detected.')+(repeated?' Similar peaks in three tests.':'')
+  }
+ }
+ study.sample(clocks)
+ longWindow.push(clocks.map(o=>o.phase))
+ if(longWindow.length>960)longWindow.shift()
+ if(longWindow.length===960&&tick%120===0)sustained=study.ratios(longWindow)
+ samples.push(ensemble.sample())
+ if(samples.length>256)samples.shift()
+ if(samples.length!==256||tick%120)return
+ analysis=analyzeEnsemble(samples)
+ graph.hidden=false
+ const {stable,distinct,repeated,spectra}=analysis
+ q('#finding').textContent=(distinct?'Distinct composite peak detected. ':'The main peak also appears below. ')+
+ (repeated?'A rescaled peak pattern was detected.':'No repeating peak pattern detected.')
+ graph.setAttribute('aria-label','Group and combined peak rates in hertz: '+spectra.slice(9).map(s=>s.hz.toFixed(3)).join(', '))
+}
+function reading(full){
+ const set=(id,text)=>{const el=q(id);if(el.textContent!==text)el.textContent=text}
+ const pairs=comparison.pairs
+ set('#comparison',pairs.length?pairs.map(p=>names[p.fast]+' + '+names[p.slow]+' · '+p.ratio).join('  /  '):
+ clocks[1].weight<.95?'Zoom out to bring in a second rhythm.':'Comparing with the silent copy · no clear advantage yet')
+ set('#evidence',pairs.map(p=>names[p.fast]+' + '+names[p.slow]+' over '+p.seconds+' s · '+p.live.toFixed(2)+' coupled vs '+p.control.toFixed(2)+' uncoupled').join(' / '))
+ const matches=study.matches,lastTrial=study.trials.at(-1)
+ q('#probe').disabled=!full||!!study.remaining||!!study.warmup||!!shiftRun||!!replay
+ q('#detune').disabled=!full||!!shiftRun||longWindow.length<256||!!study.remaining||!!replay
+ const {fast,slow,m,n}=test.target
+ const status=!full?'Zoom to the Milky Way to begin.':replay||study.remaining?'Recovery test in progress.':shiftRun?
+  (shiftRun.steps<=480?'Shifting '+names[fast]:shiftRun.steps<=1680?'Settling':'Measuring recovery')+' · '+Math.ceil(92-shiftRun.steps/60)+' s left':
+  shiftResult||(longWindow.length<256?'Baseline · '+Math.ceil((256-longWindow.length)/4)+' s left':'Ready to test.')
+ set('#shiftStatus',names[fast]+' / '+names[slow]+' · '+m+':'+n+' · '+status)
+ set('#ratios',!full?'All nine voices are needed.':!matches?'Checking cross-frequency timing over 64 seconds…':
+ matches.length?matches.map(m=>{
+ const long=sustained.some(a=>a.fast===m.fast&&a.slow===m.slow&&a.ratio===m.ratio)
+ return names[m.fast]+' / '+names[m.slow]+' · '+m.ratio+(long?' over 4 minutes':' over 64 s (candidate)')
+ }).join(' · '):'No ratio matches in the last 64 seconds.')
+ set('#memory',study.remaining?'Measuring recovery · '+study.remaining+' s left':
+ !full?'Zoom to the Milky Way to begin.':
+ (lastTrial?'Last test · '+(lastTrial.returned===null?'Too few stable phase gaps. ':lastTrial.returned?'Original timing approximately restored. ':'Original timing did not recover. '):'')+
+ (replay?'Comparing with undisturbed replay.':shiftRun?'Timing shift in progress.':study.warmup?'Baseline · '+study.warmup+' s left':'Ready to test.'))
+ set('#transient',!lastTrial?'':(lastTrial.peak?'Temporary peak at '+lastTrial.peak.toFixed(2)+' Hz. ':'No qualifying temporary peak. ')+
+ (study.trials.length<3?study.trials.length+' of 3 tests complete.':study.repeat()?'Similar peaks in the last three tests.':'No repeatable peak across the last three tests.'))
+ const message=!full?'Zoom to the Milky Way to measure all nine rhythms.':
+ !analysis?'Measuring all nine rhythms · '+Math.ceil((3840-tick)/60)+' s remaining':
+ (analysis.stable?'Shared tempo':sustained.length?'Different tempos · ratio held for 4 minutes':'Different tempos')+' · '+(clocks[0].speed/clocks[8].speed).toFixed(1)+'× range'
+ if(q('#result').textContent!==message)q('#result').textContent=message
+ if(!analysis||!graph.clientWidth)return
+ const width=graph.clientWidth,d=Math.min(2,devicePixelRatio)
+ if(graph.width===Math.round(width*d)&&graph.current===analysis)return
+ graph.current=analysis;graph.width=Math.round(width*d);graph.height=185*d
+ const ctx=graph.getContext('2d')
+ ctx.scale(d,d);ctx.font='12px system-ui'
+ analysis.spectra.slice(9).forEach(({power,hz},i)=>{
+ const top=38+i*45,peak=Math.max(...power)
+ ctx.fillStyle=['#53cfec','#b398ff','#ffbd70','#edf7ff'][i]
+ ctx.fillText(['Microscopic','Biological','Cosmic','Combined'][i],0,top-9)
+ ctx.fillText(hz.toFixed(2)+' Hz',width-53,top-9)
+ const step=(width-150)/power.length
+ power.forEach((v,k)=>ctx.fillRect(88+k*step,top,Math.max(1,step-.6),-Math.max(1,32*v/(peak||1))))
+ })
+}
+// Center the crest so a shared pulse stays visible through phase zero.
+const glints=new Float64Array(clocks.length)
+function phasePosition(o){return (o.phase/tau+.5)%1}
+function observeCrests(){
+ const near=[]
+ clocks.forEach((o,i)=>{
+  glints[i]*=exp(-1/14)
+  if(o.weight>.75&&Math.abs(phasePosition(o)-.5)<.035)near.push(i)
+ })
+ for(const i of near)for(const j of near){
+  if(i<j&&Math.abs(phasePosition(clocks[i])-phasePosition(clocks[j]))<.025){
+   glints[i]=glints[j]=1
+  }
+ }
+}
+function advance(dt,position){
+ let mass=0
+ for(let i=0;i<clocks.length;i++){
+ const o=clocks[i]
+ o.weight=smooth(Math.min(1,Math.max(0,position-i+1)))
+ mass+=o.weight
+ }
+ const full=position>=8
+ if(!full&&(tick||study.remaining||shiftRun||replay))resetObservation()
+ accumulator+=dt
+ while(accumulator>=1/60){
+ twin.step(1/60);accumulator-=1/60
+ if(replay)replay.step(1/60)
+ if(shiftRun)shiftStep()
+ comparison.sample(clocks,twin.control.clocks)
+ observeCrests()
+ if(++traceStep%2===0)trace()
+ if(full)observe()
+ }
+ ensemble.couple()
+ reading(full)
+ let x=0,y=0
+ for(const o of clocks){
+ o.beat=exp((1.6+3.6*o.rate)*(cos(o.phase)-1))
+ x+=o.weight*cos(o.phase);y+=o.weight*sin(o.phase)
+ }
+ const coherence=Math.hypot(x,y)/mass
+ const aligned=mass>=1.95&&coherence>.86
+ const flash=aligned?smooth(Math.min(1,(coherence-.86)/.07))*exp(4*(x/mass-1)):0
+ const current=clocks[Math.min(8,Math.floor(position))]
+ const next=clocks[Math.min(8,Math.ceil(position))]
+ const local=current.beat+(next.beat-current.beat)*(position%1)
+ if(music)hall.update(mass,glints,comparison.levels,trios)
+ return {coherence,aligned,flash,pulse:position>=9?Math.max(0,x/mass):local,mass}
+}
+let hall
+sound.onclick=async()=>{
+ try{
+ ac??=new AudioContext()
+ hall??=createHall(ac,clocks,trios)
+ await ac.resume();music=!music
+ hall.output.gain.setTargetAtTime(music?1:0,ac.currentTime,.05)
+ sound.textContent=music?'Sound on':'Sound off'
+ }catch{sound.textContent='Audio unavailable'}
+}
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
+function line(points,col,b=1){c.strokeStyle=col;c.lineWidth=b;c.beginPath();for(let p of points)c.lineTo(...p);c.stroke()}
+let seed=28,rand=()=> (seed=seed*16807%2147483647)/2147483647
+const particles=Array.from({length:320},()=>[rand(),rand(),rand()])
+// Sample a spherical surface once. Longitude wraps as the globe spins.
+const land=new Path2D('M-17 -16L0 -36 12 -37 32 -31 44 -12 51 -11 42 3 39 17 31 34 19 35 11 12 8 4 -11 5Z M-9 -36L-10 -44 9 -56 22 -71 40 -65 90 -77 176 -67 155 -51 130 -46 120 -24 106 -9 98 -18 90 -22 78 -7 68 -24 56 -26 49 -12 35 -29 26 -40 14 -45Z M-165 -67L-120 -73 -60 -62 -52 -48 -81 -29 -83 -8 -105 -20 -124 -45 -138 -58 -168 -55Z M-81 -8L-62 -12 -35 6 -49 26 -69 56 -76 18Z M112 22L134 12 153 26 145 39 114 34Z M-72 -80L-20 -82 -42 -59Z M95 -4L151 5 143 10 106 7Z M45 14L50 16 46 26Z')
+const globe=[],person=[],bodyShape=new Path2D('M-7 -69Q-5 -63 -21 -60 Q-28 -58 -29 -38L-39 3Q-40 15 -34 12L-29 0 -18 -33 -15 -10 Q-23 4 -16 45L-14 90 -22 98 -6 98 -3 47 0 13 3 47 6 98 22 98 14 90 16 45 Q23 4 15 -10L18 -33 29 0 34 12 Q40 15 39 3L29 -38Q28 -58 21 -60 Q5 -63 7 -69Z')
+for(let j=0;j<8400;j++){
+ const y=2*(j+.5)/8400-1,a=j*2.39996323%tau-Math.PI
+ globe.push([a,y,Math.sqrt(1-y*y),y>.955||c.isPointInPath(land,a*360/tau,Math.asin(y)*360/tau)])
+}
+for(let y=-68;y<98;y+=3.6)for(let x=-39;x<40;x+=4){
+ let X=x+rand()*1.6,Y=y+rand()
+ if(c.isPointInPath(bodyShape,X,Y))person.push([X,Y,2+rand()*1.5])
+}
+// Reuse seeded particle positions so the camera can retrace its path.
+const nodes=[[0,0],...particles.slice(0,62).map(([a,b])=>[95*Math.sqrt(a)*cos(tau*b),95*Math.sqrt(a)*sin(tau*b)])]
+const links=[],web=[],stars=[]
+nodes.forEach(([x,y],i)=>{
+ nodes.slice(i+1).forEach(([X,Y])=>{
+ if(Math.hypot(X-x,Y-y)>41)return
+ links.push([x,y,X,Y])
+ for(let j=0;j<40;j++){
+ const u=rand(),spread=2+6*Math.abs(u-.5)
+ web.push([x+(X-x)*u+spread*(rand()-rand()),y+(Y-y)*u+spread*(rand()-rand()),rand()])
+ }
+ })
+})
+for(let j=0;j<3300;j++){
+ const r=98*rand()**1.4,a=j%4*tau/4+3.1*Math.log(1+r/15)+(rand()-rand())*.47
+ stars.push([r*cos(a)+6*(rand()-rand()),r*sin(a)+6*(rand()-rand()),rand()])
+}
+let spin=0
+function drawStrings(colors,fg,p,state){
+ const labels=['Tubulin','Microtubule','Neuron','Network','Brain','Human','Earth','Solar system','Milky Way']
+ const titles=['Microscopic','Biological','Cosmic']
+ const fold=[0,1,2].map(i=>smooth(Math.max(0,Math.min(1,p-2-3*i))))
+ const join=smooth(Math.max(0,p-8))
+ const rows=[],markers=[]
+ let y=0
+ clocks.forEach((o,i)=>{
+ if(!o.weight)return
+ const g=Math.floor(i/3),k=i%3
+ if(i)y+=o.weight*(k?38-34*fold[g]:51-34*join)
+ rows.push({o,i,g,k,y})
+ })
+ const top=447-y/2
+ c.save();c.textAlign='center';c.fillStyle=state.aligned?'#fff':fg
+ c.fillText(state.aligned?'Brief alignment':'14 seconds of motion',w/2,322)
+ c.textAlign='left'
+ for(const row of rows){
+ const {o,i,g,k}=row,f=fold[g],middle=top+row.y
+ const tone=colors[g]
+ c.fillStyle=tone
+ c.globalAlpha=o.weight*(1-smooth(Math.min(1,f*1.9)))
+ c.fillText(labels[i],3,middle+4)
+ if(k===1){
+ c.globalAlpha=smooth(Math.max(0,(f-.5)*2))
+ c.fillText(titles[g],3,middle+4+(g-1)*join*3)
+ }
+ const pts=[]
+ const combined=[]
+ for(let n=0;n<lengthOfTrace;n++){
+ const x=100+(w-108)*n/(lengthOfTrace-1)
+ const wave=past(o,n)
+ pts.push([x,middle-wave*(12-4*f)])
+ if(k===1&&f>0){
+ const members=trios[g].members
+ const sum=past(members[0],n)+past(members[1],n)+past(members[2],n)
+ combined.push([x,middle-sum*5.5])
+ }
+ }
+ const glow=glints[i]
+ const index=phasePosition(o)*(pts.length-1),j=Math.floor(index),fraction=index-j
+ const [mx,my]=pts[j].map((v,k)=>v+(pts[j+1][k]-v)*fraction)
+ const linked=comparison.levels[i]
+ markers.push({mx,my,tone,glow,linked,weight:o.weight})
+ if(linked){
+  c.globalAlpha=.25*linked*o.weight
+  line(pts,'#ffe59a',5)
+ }
+ const resonance=o.resonance||0
+ c.globalAlpha=o.weight*Math.min(1,(.78+.22*o.beat)*(1-.68*f)+.65*glow+.18*resonance)
+ line(pts,tone,1.6-.65*f+glow+.8*resonance)
+ if(combined.length){
+ c.globalAlpha=f*.95
+ line(combined,tone,2)
+ }
+ }
+ // Draw markers last so overlapping strands can't obscure them.
+ for(const {mx,my,tone,glow,linked,weight} of markers){
+ c.globalAlpha=weight
+ if(linked){
+  c.save();c.shadowBlur=12;c.shadowColor='#ffd55a'
+  c.strokeStyle='#ffe599';c.lineWidth=2
+  c.beginPath();c.arc(mx,my,7+linked+glow*2,0,tau);c.stroke();c.restore()
+ }
+ if(glow>.02){
+  c.globalAlpha=weight*glow*.36
+  dot(mx,my,7+glow*8,linked?'#ffe599':'#fff')
+  c.globalAlpha=weight*glow
+  c.beginPath();c.arc(mx,my,8+12*(1-glow),0,tau)
+  c.strokeStyle=tone;c.lineWidth=1.5;c.stroke()
+ }
+ c.globalAlpha=weight
+ dot(mx,my,4.6+2*glow,'#000')
+ dot(mx,my,3.6+2*glow,tone)
+ dot(mx,my,1.65+2.6*glow,'#fff')
+ }
+ c.restore()
+}
+function frame(now){
+ let dt=Math.min(.1,(now-last)/1000);last=now
+ t+=dt;spin=z>5.65?spin+.13*dt*Math.min(1,(z-5.65)/.35):0
+ if(run){z=Math.min(9,z+dt/11);if(z===9){run=false;save()}label()}
+ const position=scenePosition()
+ w=cv.clientWidth;let d=Math.min(devicePixelRatio,2)
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(566*d)){cv.width=Math.round(w*d);cv.height=Math.round(566*d)}
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,566)
+ const css=getComputedStyle(root),color=n=>css.getPropertyValue('--'+n).trim(),[A,B,C]=[1,2,3].map(i=>color('viz-series-'+i)),fg=color('foreground'),bg=color('background')
+ const state=advance(dt,position),pulse=state.pulse
+ c.lineCap='round'
+ for(let [x,y,r] of particles){
+ const depth=(r+position*.68)%1,scale=2.8**(.72-depth)
+ const X=w*(.5+(x-.5)*scale),Y=152+(y-.5)*310*scale
+ if(Y<2||Y>302)continue
+ c.globalAlpha=.36*sin(Math.PI*depth);dot(X,Y,.55+scale*.42,fg)
+ }
+ c.globalAlpha=1
+ c.save();c.beginPath();c.rect(0,0,w,304);c.clip();c.translate(w/2,152)
+ // Each child has a fixed position and size in its parent's coordinate system.
+ const anchors=[[0,0,1],[0,0,9],[54,0,17],[0,0,10],[20,-24,11],[0,-80,9],[36,16,18],[40,0,24],[49,0,25],[0,0,26]]
+ let centers=[[0,0]],sizes=[1]
+ for(let k=1;k<10;k++){
+ let [x,y,r]=anchors[k],s=sizes[k-1]*r;sizes.push(s)
+ centers.push([centers[k-1][0]-s*x,centers[k-1][1]-s*y])}
+ let i=Math.min(8,Math.floor(position)),u=position-i,r=anchors[i+1][2],zoom=r**u,f=zoom/r*smooth(u)
+ let focus=centers[i].map((v,j)=>v+(centers[i+1][j]-v)*f)
+ let unit=Math.min(1.22,w/300)*(1+.048*pulse+.042*state.flash)/sizes[i]/zoom
+ function orb(x,y,r,col){
+ let g=c.createRadialGradient(x-r*.32,y-r*.43,0,x,y,r)
+ g.addColorStop(0,fg);g.addColorStop(.42,col);g.addColorStop(1,bg);dot(x,y,r,g)}
+ function path(s,col,b){let p=new Path2D(s);if(b){c.lineWidth=b;c.strokeStyle=col;c.stroke(p)}else{c.fillStyle=col;c.fill(p)}}
+ for(let k=9;k>=0;k--){
+ let s=sizes[k]*unit;if(s<.006||k>position+1||position-k>1.65)continue
+ c.save();c.translate((centers[k][0]-focus[0])*unit,(centers[k][1]-focus[1])*unit);c.scale(s,s)
+ const reveal=smooth(Math.min(1,Math.max(0,(position-k+1)*2.1)))
+ const alpha=c.globalAlpha=reveal*smooth(Math.min(1,(1.65-position+k)/.65))
+ if(k===9){
+ for(const [x,y,h] of web){
+ c.globalAlpha=alpha*(.32+.54*h+.14*sin(t+x))
+ dot(x,y,.27+h*.68,h>.92?C:h>.52?A:B)
+ }
+ for(const [x,y] of nodes){c.globalAlpha=alpha;orb(x,y,1.8+pulse,C)}
+ }
+ if(k===8){
+ c.save();c.scale(1,.68);c.rotate(.25*sin(.24*t)*Math.max(0,1-Math.abs(z-8)*2))
+ for(const [x,y,h] of stars){
+ c.globalAlpha=alpha*(.42+.53*h)
+ dot(x,y,.33+h*.78,x*x+y*y<460?C:h>.84?fg:h>.42?A:B)
+ }
+ c.restore()
+ const halo=c.createRadialGradient(0,0,0,0,0,34)
+ halo.addColorStop(0,fg);halo.addColorStop(.25,'#ffbb7988');halo.addColorStop(1,'#ffbb7900')
+ dot(0,0,34,halo)
+ }
+ if(k===7){
+ for(const [j,radius] of [18,28,40,51,65,78,90,101].entries()){
+ c.globalAlpha=alpha*.35;c.beginPath();c.ellipse(0,0,radius,radius*.76,0,0,tau);c.lineWidth=.65;c.strokeStyle=A;c.stroke()
+ if(j===2)continue
+ const angle=j*2.4+t*.65/(1+j)
+ c.globalAlpha=alpha;orb(radius*cos(angle),radius*.76*sin(angle),[2,3,4,2.6,6,5,4,3.5][j],[C,B,A][j%3])
+ }
+ c.globalAlpha=alpha;orb(0,0,11+pulse,C)
+ for(const [a,b,h] of particles){let r=12*Math.sqrt(b);dot(r*cos(a*tau+t*.25),r*sin(a*tau+t*.25),h*.9,C)}
+ }
+ if(k===3){
+ for(const [x,y,X,Y] of links){
+ c.globalAlpha=alpha*.45;line([[x,y],[X,Y]],A,.7)
+ const f=(clocks[3].phase/tau+Math.abs(x)/25)%1
+ c.globalAlpha=alpha;dot(x+(X-x)*f,y+(Y-y)*f,1,C)
+ }
+ for(const [x,y] of nodes.slice(1))orb(x,y,3.5+1.3*sin(x+t*3),B)
+ }
+ if(k===6){
+ const opacity=c.globalAlpha
+ const glow=c.createRadialGradient(0,0,84,0,0,119)
+ glow.addColorStop(0,'#42cfff99');glow.addColorStop(1,'#42cfff00')
+ dot(0,0,119,glow);dot(0,0,96,'#092542')
+ const rotation=.98+spin
+ for(let [a,y,r,landPoint] of globe){
+ const depth=r*cos(a-rotation)
+ if(depth<0)continue
+ const x=96*r*sin(a-rotation),Y=96*y
+ if(Math.abs((centers[k][0]-focus[0])*unit+x*s)>w/2+3*s||Math.abs((centers[k][1]-focus[1])*unit+Y*s)>152+3*s)continue
+ c.globalAlpha=opacity*(.24+.76*depth)
+ dot(x,Y,(landPoint?2.05:1.55)*(.74+.26*depth),landPoint?C:A)
+ if(landPoint&&depth>.5)dot(x-.48,Y-.58,.72,fg)
+ }
+ }
+ if(k===5){
+ for(let [x,y,r] of person)orb(x,y,r,Math.abs(x)<5?B:A)
+ orb(0,-78,14,A);line([[0,-71],[0,3]],B,2)
+ for(let sign of [-1,1]){line([[0,-54],[21*sign,-51],[36*sign,5]],B,1);line([[0,-5],[11*sign,39],[10*sign,89]],B,1)}
+ dot(6,-41,3+pulse*2,C)
+ }
+ if(k===4){
+ path('M-13 23 Q9 37 12 83L30 83 25 24Z',B)
+ orb(40,34,32,B)
+ for(let j=0;j<2;j++){let side=j?1:-1
+ for(let a=0;a<26;a++){let h=a*2.4,l=31*Math.sqrt(a/26);orb(side*(33+l*cos(h)),-12+1.98*l*sin(h),16,B)}
+ }
+ }
+ if(k===2){
+ line([[0,0],[104,0],[126,16],[143,17]],B,21)
+ for(let y of [-6,6])line([[12,y],[103,y]],A,1)
+ function twig(x,y,a,l,n){let X=x+l*cos(a),Y=y+l*sin(a);line([[x,y],[X,Y]],n>2?B:A,n*1.5+.6);if(n)for(let sign of [-1,1])twig(X,Y,a+sign*(.42+.24*sin(x+y)),l*.69,n-1);else dot(X,Y,1.4,C)}
+ for(let j=1;j<=9;j++)twig(0,0,j*tau/10,36,4)
+ orb(0,0,25,B);orb(-3,-3,11,C)
+ }
+ if(k===1){
+ for(const j of [-3,3,-2,2,-1,1,0])for(let a=-6;a<=6;a++){
+ let x=a*20+j*1.5,y=39*sin(j*tau/13)
+ if(j||a)orb(x,y,10-0.48*Math.abs(j),(a+j)%2?A:B)}
+ }
+ if(k===0){
+ let atoms=particles.map(([a,b,h])=>{let m=a*tau+t*.18,v=b*2-1,R=67*Math.sqrt(1-v*v)*(.54+.52*h)*(1+.15*sin(m*4+v*5));return [R*cos(m),v*77+10*sin(m*3),R*sin(m),8+9*h]})
+ for(let [x,y,h,r] of atoms.sort((a,b)=>a[2]-b[2]))orb(x,y,r,y>20?A:y<-20?B:C)
+ }
+ c.restore()}
+ c.restore();c.globalAlpha=1;c.font='12px system-ui'
+ c.textAlign='center';c.fillStyle=fg
+ drawStrings([A,B,C],fg,position,state)
+ requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)
+})()
+</script>
+</body></html>

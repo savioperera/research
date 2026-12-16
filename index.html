@@ -33,7 +33,7 @@ body.in-sub #homebtn{opacity:1;pointer-events:auto}
 @media (min-width:900px) and (min-aspect-ratio:4/3){
   #homebtn{left:max(12px,calc(50vw - (100vh - 48px) / 2 - 120px));right:auto;top:50%;transform:translateY(-50%)}
 }
-</style></head><body>
+</style><link rel="stylesheet" href="assets/research.css"></head><body>
 <canvas id="bg3d" aria-hidden="true"></canvas>
 
 <div id="home-ui">
@@ -55,7 +55,7 @@ body.in-sub #homebtn{opacity:1;pointer-events:auto}
 const projects=[
  {id:"cmb",title:"Cosmic Microwave Background",desc:"Zoom from Earth to the edge of the observable universe and see why we can't look further.",img:"assets/cmb.svg",url:"cmb.html"},
  {id:"lightspeed",title:"Measuring with Light Speed",desc:"How radar, lasers and parallax tell us how far away things are.",img:"assets/lightspeed.svg",url:"lightspeed.html"},
- {title:"Coming soon",desc:"Next project",img:"assets/soon.svg",url:""},
+ {id:"beat",title:"The Beat of the Universe",desc:"Zoom from a protein to the observable universe as nine voices join one song.",img:"assets/beat.svg",url:"beat.html"},
  {title:"Coming soon",desc:"Next project",img:"assets/soon.svg",url:""}
 ];
 document.getElementById('grid').innerHTML=projects.map(p=>{

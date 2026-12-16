@@ -1,0 +1,23 @@
+html body {
+  background: #000;
+  color: #edf7ff;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+header h1, #universal-beat h2, #panel h2 {
+  font: normal clamp(24px, 4vw, 40px)/1.15 Georgia, serif;
+}
+header p, .card p, #panel .t, #panel p, #top, #homebtn {
+  color: #b2c6df;
+  font: 400 14px/1.4 system-ui, sans-serif;
+}
+.card h3 { font: normal 22px/1.2 Georgia, serif; }
+#panel { font-weight: 400; text-wrap: balance; }
+#nav button, #modes button, #bandctl button, button.pl {
+  font-family: system-ui, sans-serif;
+  font-weight: 400;
+}
+/* The two square canvases share space with navigation on small screens. */
+@media (max-aspect-ratio: 1/1), (max-height: 740px) {
+  #panel h2 { font-size: clamp(18px, 4vmin, 40px); }
+  #panel .t, #panel p, #top { font-size: clamp(11px, 2.4vmin, 14px); }
+}
