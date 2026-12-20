@@ -53,8 +53,9 @@ html.embed #homebtn{display:none!important}
 <div id="bandctl" style="display:none" aria-label="Ant animation controls"><button id="antPlay">Pause</button><button id="antReset">Restart</button><button id="antStretch">Stretching: on</button><button id="antHide">Hide controls</button></div>
 <div id="modes"><button data-m="journey" class="on">🔭 Zoom journey</button><button data-m="measure">📏 How we measure</button><button data-m="band">🐜 Light ants</button><button data-m="limits">16 vs 46</button></div>
 <div id="ctl"><button class="pl" id="pl">▶</button><input id="s" type="range" min="0" max="1000" value="0" step="1"></div></div>
+<script src="assets/mobile-text.js"></script>
 <script>
-const cv=document.getElementById('c'),g=cv.getContext('2d'),S=document.getElementById('s'),W=900,C=450;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),S=document.getElementById('s'),W=900,C=450;if(window.mobileText&&matchMedia('(max-width:700px)').matches)mobileText(g,Math.min(innerWidth-24,540));
 const AU=1.58e-5; // light-years
 const LO=Math.log10(2e-6), HI=Math.log10(1.1e11);
 const RS=4.6e10; // CMB (comoving) distance in ly
