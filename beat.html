@@ -29,12 +29,12 @@ details details{margin-left:14px}
 @keyframes appear{from{opacity:.25}to{opacity:1}}
 @media(max-width:560px){#scope{min-height:4.5em}}
 </style><link rel="stylesheet" href="assets/research.css">
-<body>
+<body class="beat-page">
 <div id="universal-beat">
 <h2>The beat of the universe</h2>
 <div class="text-small" aria-live="polite" id="scope"></div>
 <div id="location" style="text-align:center;font:20px Georgia,serif;min-height:1.3em"></div>
-<canvas style="width:100%;height:566px;display:block" role="img" aria-label="Each dot follows its oscillator's phase along its own wave. Dots pulse near the center when their rhythms crest together."></canvas>
+<canvas style="width:100%;display:block" role="img" aria-label="Each dot follows its oscillator's phase along its own wave. Dots pulse near the center when their rhythms crest together."></canvas>
 <label class="form-label">Zoom · <span id="stage"></span><input class="form-range" type="range" min="0" max="9" step=".001" value="0" list="scales"></label>
 <datalist id="scales"></datalist>
 <div class="viz-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
@@ -482,9 +482,10 @@ function frame(now){
  t+=dt;spin=z>5.65?spin+.13*dt*Math.min(1,(z-5.65)/.35):0
  if(run){z=Math.min(9,z+dt/11);if(z===9){run=false;save()}label()}
  const position=scenePosition()
- w=cv.clientWidth;let d=Math.min(devicePixelRatio,2)
- if(cv.width!==Math.round(w*d)||cv.height!==Math.round(566*d)){cv.width=Math.round(w*d);cv.height=Math.round(566*d)}
- c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,566)
+ w=cv.clientWidth
+ const d=Math.min(devicePixelRatio,2),height=Math.round(cv.clientHeight*d),width=Math.round(w*d)
+ if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height}
+ c.setTransform(d,0,0,height/566,0,0);c.clearRect(0,0,w,566)
  const css=getComputedStyle(root),color=n=>css.getPropertyValue('--'+n).trim(),[A,B,C]=[1,2,3].map(i=>color('viz-series-'+i)),fg=color('foreground'),bg=color('background')
  const state=advance(dt,position),pulse=state.pulse
  c.lineCap='round'

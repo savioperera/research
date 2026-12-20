@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Beat of the Universe</title>
+<style>
+body{--foreground:#edf7ff;--background:#000;--viz-series-1:#53cfec;--viz-series-2:#b398ff;--viz-series-3:#ffbd70;background:#000;color:var(--foreground);font:16px/1.5 system-ui;margin:0 auto;max-width:940px;padding:20px}
+h2{font:normal clamp(24px,4vw,40px) Georgia;margin:0}
+.text-small,footer{font-size:14px;color:#b2c6df}
+input{width:100%;margin:10px 0;accent-color:#53cfec}
+button{border:1px solid #617395;border-radius:30px;font:inherit;padding:9px 18px;color:inherit;background:#17243d;cursor:pointer}
+.btn-primary{background:#95eaff;color:#070c19}
+footer{margin:24px 0}a{color:#95eaff}
+#scope{min-height:3em;text-wrap:pretty}
+#scope.cosmic{color:#f3cf9f;animation:appear 1.2s ease}
+@keyframes appear{from{opacity:.25}to{opacity:1}}
+@media(max-width:560px){#scope{min-height:4.5em}}
+#views{display:flex;gap:4px;margin:12px 0;flex-wrap:wrap}
+#views button{font-size:14px;padding:6px 13px;background:transparent;border-color:transparent;color:#b2c6df}
+#views [aria-pressed=true]{color:#95eaff;background:#12252d;border-color:#35616e}
+#universal-beat:not(.experiment) .lab,.experiment .theory{display:none}
+</style><link rel="stylesheet" href="assets/research.css">
+<body class="beat-page">
+<div id="universal-beat">
+<h2>The beat of the universe</h2>
+<div id="views" role="group" aria-label="View">
+<button aria-pressed="true">Theory</button><button aria-pressed="false">Adaptive experiment</button>
+</div>
+<div class="text-small" aria-live="polite" id="scope"></div>
+<div id="location" style="text-align:center;font:20px Georgia,serif;min-height:1.3em"></div>
+<canvas style="width:100%;display:block" role="img" aria-label="Zoom from tubulin to the observable universe. 32 oscillators sorted by natural frequency. Matching marks indicate candidate groups."></canvas>
+<label class="form-label">Zoom · <span id="stage"></span><input class="form-range" type="range" min="0" max="9" step=".001" value="0" list="scales"></label>
+<datalist id="scales"></datalist>
+<div class="viz-controls" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+<button class="btn btn-primary">Play journey</button><button class="btn">Sound off</button>
+<label class="lab" style="font-size:14px">Interaction <select id="coupling" style="font:inherit;color:inherit;background:#101820;border:1px solid #617395;border-radius:16px;padding:6px">
+<option value="off">Off</option><option value="fixed">Fixed</option><option value="adaptive" selected>Adaptive</option>
+</select></label>
+<button class="lab" id="kick">Disturb</button>
+</div>
+<div class="theory text-small" style="margin-top:16px">Each colored string contains three finer strands. The first three scenes show the frequency ranges in <a target="_blank" rel="noopener" href="https://www.mdpi.com/2504-3110/4/2/11#fig_body_display_fractalfract-04-00011-f003">Figure 3 of Saxena, Bandyopadhyay et al. (2020)</a>. Strand motion and music are illustrative.</div>
+<details class="theory text-small" style="margin-top:10px"><summary>How the frequencies become music</summary>
+<p>For each reported range, we use the lower limit, geometric midpoint and upper limit as musical anchors. We compress their logarithmic spacing into an A major pentatonic scale. These anchors are not three measured peaks. Beyond the neuron the music develops freely.</p></details>
+<div class="lab text-small" id="reading" style="margin-top:12px"></div>
+<details class="lab" style="margin-top:12px"><summary>Experiment details</summary>
+<p>32 clocks run at every zoom. Each pair starts with equal influence. Adaptive connections strengthen when phases align and weaken when they oppose, with the same total coupling as Fixed. Switching modes restarts the same initial conditions. Disturb shifts one clock by half a turn and restarts measurement.</p>
+<p>Matching marks indicate sets in which every pair’s phase gap varied by at most 0.65 radians in 20 seconds. Ambiguous chains are excluded. A persistent set keeps its membership over three consecutive windows. We check whether distinct persistent sets maintain a small integer timing ratio over 60 seconds. Chance matches are possible even with interaction off.</p>
+<div id="metrics"></div><button id="exportLog">Save observations</button>
+</details>
+<footer class="lab">Brighter strings sound louder. Pitch bends follow the pull between clocks. This independent experiment uses illustrative frequencies. It does not test the paper’s measurements directly.</footer>
+</div>
+<script src="assets/oscillators.js"></script>
+<script src="assets/resonance.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('universal-beat'),q=s=>root.querySelector(s),cv=q('canvas'),c=cv.getContext('2d'),slider=q('input'),[play,sound]=root.querySelectorAll('.viz-controls button'),names=['Tubulin protein','Microtubule','Neuron','Neural network','Brain','Human','Earth','Solar system','Milky Way','Observable universe'],tau=2*Math.PI,{sin,cos,exp}=Math
+let lab=false
+const theory=resonanceView(),views=root.querySelectorAll('#views button')
+const labDescription=cv.getAttribute('aria-label')
+views.forEach((button,i)=>button.onclick=()=>{
+ lab=i===1
+ root.classList.toggle('experiment',lab)
+ views.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+ label()
+})
+let z=0,t=0,run=false,music=false,ac,last=performance.now(),w
+names.forEach((name,i)=>q('#scales').append(new Option(name,i)))
+const smooth=u=>u*u*(3-2*u)
+function scenePosition(){
+ const i=Math.min(8,Math.floor(z))
+ return i+smooth(z-i)
+}
+function label(){
+ slider.value=z
+ const stage=names[Math.round(z)]
+ const i=Math.min(8,Math.floor(z)),u=scenePosition()-i
+ const place=u>.07&&u<.93?names[i]+' → '+names[i+1]:stage
+ if(q('#location').textContent!==place)q('#location').textContent=place
+ if(q('#stage').textContent!==stage)q('#stage').textContent=stage
+ slider.setAttribute('aria-valuetext',stage)
+ const caption=z>5?'Speculative extension inspired by Bandyopadhyay’s theory. Synchronization across cosmic scales has not been established.':lab?'Illustrative oscillator experiment · zoom changes the scene only':Math.round(z)<3?'Triplet of triplets · reported frequency ranges':'Beyond the reported bands · musical interpretation'
+ const description=lab?labDescription:theory.describe(Math.round(z))
+ if(cv.getAttribute('aria-label')!==description)cv.setAttribute('aria-label',description)
+ const scope=q('#scope')
+ if(scope.textContent!==caption)scope.textContent=caption
+ scope.classList.toggle('cosmic',z>5)
+ play.textContent=run?'Pause journey':z>=9?'Replay journey':'Play journey'
+}
+function restore(s){if(Number.isFinite(s?.privateContent?.zoom)){z=Math.max(0,Math.min(9,s.privateContent.zoom))}label()}
+restore(window.openai?.widgetState)
+window.addEventListener('openai:set_globals',e=>restore(e.detail.globals.widgetState))
+function save(){window.openai?.setWidgetState?.({modelContent:{scale:names[Math.round(z)]},privateContent:{zoom:z}})?.catch(()=>{})}
+slider.oninput=()=>{run=false;z=+slider.value;label()}
+slider.onchange=save
+play.onclick=()=>{if(z>=9)z=0;run=!run;label();save()}
+const experimentSeed=crypto.getRandomValues(new Uint32Array(1))[0]
+let sim=network(experimentSeed),clocks=sim.clocks,observed=measure([]),acc=0,lastRead=-1
+const log=[]
+const mode=q('#coupling')
+mode.value='adaptive'
+function record(event){
+ log.push({event,mode:mode.value,seconds:sim.time,groups:observed.groups,persistent:observed.persistent,links:observed.links,nested:observed.nested})
+ if(log.length>3600)log.shift()
+}
+mode.onchange=()=>{
+ const next=network(experimentSeed,32,mode.value)
+ next.clocks.forEach((o,i)=>Object.assign(o,{gain:clocks[i].gain,detune:clocks[i].detune}))
+ sim=next;clocks=sim.clocks;acc=0;lastRead=-1;observed=measure([]);record('restart')
+}
+q('#kick').onclick=()=>{
+ const id=sim.disturb()
+ observed=measure([]);lastRead=-1;record('shift '+id)
+}
+q('#exportLog').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({seed:experimentSeed,rates:clocks.map(o=>o.rate),log})],{type:'application/json'}))
+ a.download='oscillator-observations.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+function advance(dt){
+ acc+=dt
+ while(acc>=1/30){sim.step();acc-=1/30}
+ const second=Math.floor(sim.time)
+ if(lastRead===second)return
+ lastRead=second;observed=measure(sim.samples);record('sample')
+ const ready=sim.samples.length>=181
+ q('#reading').textContent=sim.samples.length<61?'Observing phase gaps · '+Math.ceil((61-sim.samples.length)/3)+' s remaining':
+ observed.groups.length+' candidate groups · '+observed.triplets+' triplets · '+(ready?observed.persistent.length+' persistent groups':'checking persistence')
+ q('#metrics').textContent=ready?observed.links.length+' candidate timing ratios · '+(observed.nested?'Three linked triplets detected':'No linked trio of triplets'):'Timing ratios need 60 seconds of observations.'
+}
+function intensity(o){return .5+.5*cos(o.phase)}
+// Continuous tones: the same state shapes the string and its loudness.
+let output
+sound.onclick=async()=>{
+ try{
+ if(!ac){
+ ac=new AudioContext();output=ac.createGain();output.gain.value=0;output.connect(ac.destination)
+ theory.connect(ac,output)
+ for(const o of clocks){
+ const osc=ac.createOscillator(),gain=ac.createGain()
+ osc.frequency.value=95+1450*o.rate;gain.gain.value=0
+ osc.connect(gain).connect(output);osc.start()
+ o.gain=gain.gain;o.detune=osc.detune
+ }
+ }
+ await ac.resume();music=!music
+ output.gain.setTargetAtTime(music?1:0,ac.currentTime,music?.32:.04)
+ sound.textContent=music?'Sound on':'Sound off'
+ }catch{sound.textContent='Audio unavailable'}
+}
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
+function line(points,col,b=1){c.strokeStyle=col;c.lineWidth=b;c.beginPath();for(let p of points)c.lineTo(...p);c.stroke()}
+let seed=28,rand=()=> (seed=seed*16807%2147483647)/2147483647
+const particles=Array.from({length:320},()=>[rand(),rand(),rand()])
+// Sample a spherical surface once. Longitude wraps as the globe spins.
+const land=new Path2D('M-17 -16L0 -36 12 -37 32 -31 44 -12 51 -11 42 3 39 17 31 34 19 35 11 12 8 4 -11 5Z M-9 -36L-10 -44 9 -56 22 -71 40 -65 90 -77 176 -67 155 -51 130 -46 120 -24 106 -9 98 -18 90 -22 78 -7 68 -24 56 -26 49 -12 35 -29 26 -40 14 -45Z M-165 -67L-120 -73 -60 -62 -52 -48 -81 -29 -83 -8 -105 -20 -124 -45 -138 -58 -168 -55Z M-81 -8L-62 -12 -35 6 -49 26 -69 56 -76 18Z M112 22L134 12 153 26 145 39 114 34Z M-72 -80L-20 -82 -42 -59Z M95 -4L151 5 143 10 106 7Z M45 14L50 16 46 26Z')
+const globe=[],person=[],bodyShape=new Path2D('M-7 -69Q-5 -63 -21 -60 Q-28 -58 -29 -38L-39 3Q-40 15 -34 12L-29 0 -18 -33 -15 -10 Q-23 4 -16 45L-14 90 -22 98 -6 98 -3 47 0 13 3 47 6 98 22 98 14 90 16 45 Q23 4 15 -10L18 -33 29 0 34 12 Q40 15 39 3L29 -38Q28 -58 21 -60 Q5 -63 7 -69Z')
+for(let j=0;j<8400;j++){
+ const y=2*(j+.5)/8400-1,a=j*2.39996323%tau-Math.PI
+ globe.push([a,y,Math.sqrt(1-y*y),y>.955||c.isPointInPath(land,a*360/tau,Math.asin(y)*360/tau)])
+}
+for(let y=-68;y<98;y+=3.6)for(let x=-39;x<40;x+=4){
+ let X=x+rand()*1.6,Y=y+rand()
+ if(c.isPointInPath(bodyShape,X,Y))person.push([X,Y,2+rand()*1.5])
+}
+// Reuse seeded particle positions so the camera can retrace its path.
+const nodes=[[0,0],...particles.slice(0,62).map(([a,b])=>[95*Math.sqrt(a)*cos(tau*b),95*Math.sqrt(a)*sin(tau*b)])]
+const links=[],web=[],stars=[]
+nodes.forEach(([x,y],i)=>{
+ nodes.slice(i+1).forEach(([X,Y])=>{
+ if(Math.hypot(X-x,Y-y)>41)return
+ links.push([x,y,X,Y])
+ for(let j=0;j<40;j++){
+ const u=rand(),spread=2+6*Math.abs(u-.5)
+ web.push([x+(X-x)*u+spread*(rand()-rand()),y+(Y-y)*u+spread*(rand()-rand()),rand()])
+ }
+ })
+})
+for(let j=0;j<3300;j++){
+ const r=98*rand()**1.4,a=j%4*tau/4+3.1*Math.log(1+r/15)+(rand()-rand())*.47
+ stars.push([r*cos(a)+6*(rand()-rand()),r*sin(a)+6*(rand()-rand()),rand()])
+}
+let spin=0
+function drawStrings(colors,fg,count){
+ c.textAlign='center';c.fillStyle=fg
+ c.fillText('32 clocks · slow to fast',w/2,321)
+ const rows=clocks.map((o,i)=>({o,i})).sort((a,b)=>a.o.rate-b.o.rate)
+ rows.forEach(({o,i},row)=>{
+ const y=334+row*7.15,index=observed.groups.findIndex(set=>set.includes(i))
+ const color=index<0?fg:colors[index]||'hsl('+index*137.5+' 82% 72%)'
+ const pts=[]
+ for(let x=26;x<w-8;x+=3){
+ const u=Math.PI*(x-26)/(w-34)
+ pts.push([x,y+sin(u)*(2.7*cos(o.phase)+1.3*cos(u)*sin(o.phase))])
+ }
+ c.globalAlpha=(index<0?.24:.56)+.43*intensity(o)
+ line(pts,color,index<0?1:1.65)
+ if(index>=0)dot(13,y,2.3,color)
+ })
+ c.globalAlpha=1
+}
+function frame(now){
+ let dt=Math.min(.1,(now-last)/1000);last=now
+ t+=dt;spin=z>5.65?spin+.13*dt*Math.min(1,(z-5.65)/.35):0
+ if(run){z=Math.min(9,z+dt/11);if(z===9){run=false;save()}label()}
+ const position=scenePosition()
+ w=cv.clientWidth
+ const d=Math.min(devicePixelRatio,2),height=Math.round(cv.clientHeight*d),width=Math.round(w*d)
+ if(cv.width!==width||cv.height!==height){cv.width=width;cv.height=height}
+ c.setTransform(d,0,0,height/566,0,0);c.clearRect(0,0,w,566)
+ const css=getComputedStyle(root),color=n=>css.getPropertyValue('--'+n).trim(),[A,B,C]=[1,2,3].map(i=>color('viz-series-'+i)),fg=color('foreground'),bg=color('background'),count=clocks.length
+ if(lab)advance(dt)
+ const pulse=lab?clocks.reduce((v,o)=>v+intensity(o),0)/count:theory.advance(dt,position)
+ c.lineCap='round'
+ for(let [x,y,r] of particles){
+ const depth=(r+position*.68)%1,scale=2.8**(.72-depth)
+ const X=w*(.5+(x-.5)*scale),Y=152+(y-.5)*310*scale
+ if(Y<2||Y>302)continue
+ c.globalAlpha=.36*sin(Math.PI*depth);dot(X,Y,.55+scale*.42,fg)
+ }
+ c.globalAlpha=1
+ c.save();c.beginPath();c.rect(0,0,w,304);c.clip();c.translate(w/2,152)
+ // Each child has a fixed position and size in its parent's coordinate system.
+ const anchors=[[0,0,1],[0,0,9],[54,0,17],[0,0,10],[20,-24,11],[0,-80,9],[36,16,18],[40,0,24],[49,0,25],[0,0,26]]
+ let centers=[[0,0]],sizes=[1]
+ for(let k=1;k<10;k++){
+ let [x,y,r]=anchors[k],s=sizes[k-1]*r;sizes.push(s)
+ centers.push([centers[k-1][0]-s*x,centers[k-1][1]-s*y])}
+ let i=Math.min(8,Math.floor(position)),u=position-i,r=anchors[i+1][2],zoom=r**u,f=zoom/r*smooth(u)
+ let focus=centers[i].map((v,j)=>v+(centers[i+1][j]-v)*f)
+ let unit=Math.min(1.22,w/300)*(1+.035*pulse)/sizes[i]/zoom
+ function orb(x,y,r,col){
+ let g=c.createRadialGradient(x-r*.32,y-r*.43,0,x,y,r)
+ g.addColorStop(0,fg);g.addColorStop(.42,col);g.addColorStop(1,bg);dot(x,y,r,g)}
+ function path(s,col,b){let p=new Path2D(s);if(b){c.lineWidth=b;c.strokeStyle=col;c.stroke(p)}else{c.fillStyle=col;c.fill(p)}}
+ for(let k=9;k>=0;k--){
+ let s=sizes[k]*unit;if(s<.006||k>position+1||position-k>1.65)continue
+ c.save();c.translate((centers[k][0]-focus[0])*unit,(centers[k][1]-focus[1])*unit);c.scale(s,s)
+ const reveal=smooth(Math.min(1,Math.max(0,(position-k+1)*2.1)))
+ const alpha=c.globalAlpha=reveal*smooth(Math.min(1,(1.65-position+k)/.65))
+ if(k===9){
+ for(const [x,y,h] of web){
+ c.globalAlpha=alpha*(.32+.54*h+.14*sin(t+x))
+ dot(x,y,.27+h*.68,h>.92?C:h>.52?A:B)
+ }
+ for(const [x,y] of nodes){c.globalAlpha=alpha;orb(x,y,1.8+pulse,C)}
+ }
+ if(k===8){
+ c.save();c.scale(1,.68);c.rotate(.25*sin(.24*t)*Math.max(0,1-Math.abs(z-8)*2))
+ for(const [x,y,h] of stars){
+ c.globalAlpha=alpha*(.42+.53*h)
+ dot(x,y,.33+h*.78,x*x+y*y<460?C:h>.84?fg:h>.42?A:B)
+ }
+ c.restore()
+ const halo=c.createRadialGradient(0,0,0,0,0,34)
+ halo.addColorStop(0,fg);halo.addColorStop(.25,'#ffbb7988');halo.addColorStop(1,'#ffbb7900')
+ dot(0,0,34,halo)
+ }
+ if(k===7){
+ for(const [j,radius] of [18,28,40,51,65,78,90,101].entries()){
+ c.globalAlpha=alpha*.35;c.beginPath();c.ellipse(0,0,radius,radius*.76,0,0,tau);c.lineWidth=.65;c.strokeStyle=A;c.stroke()
+ if(j===2)continue
+ const angle=j*2.4+t*.65/(1+j)
+ c.globalAlpha=alpha;orb(radius*cos(angle),radius*.76*sin(angle),[2,3,4,2.6,6,5,4,3.5][j],[C,B,A][j%3])
+ }
+ c.globalAlpha=alpha;orb(0,0,11+pulse,C)
+ for(const [a,b,h] of particles){let r=12*Math.sqrt(b);dot(r*cos(a*tau+t*.25),r*sin(a*tau+t*.25),h*.9,C)}
+ }
+ if(k===3){
+ for(const [x,y,X,Y] of links){
+ c.globalAlpha=alpha*.45;line([[x,y],[X,Y]],A,.7)
+ const f=((lab?clocks[3].phase/tau:t*.27)+Math.abs(x)/25)%1
+ c.globalAlpha=alpha;dot(x+(X-x)*f,y+(Y-y)*f,1,C)
+ }
+ for(const [x,y] of nodes.slice(1))orb(x,y,3.5+1.3*sin(x+t*3),B)
+ }
+ if(k===6){
+ const opacity=c.globalAlpha
+ const glow=c.createRadialGradient(0,0,84,0,0,119)
+ glow.addColorStop(0,'#42cfff99');glow.addColorStop(1,'#42cfff00')
+ dot(0,0,119,glow);dot(0,0,96,'#092542')
+ const rotation=.98+spin
+ for(let [a,y,r,landPoint] of globe){
+ const depth=r*cos(a-rotation)
+ if(depth<0)continue
+ const x=96*r*sin(a-rotation),Y=96*y
+ if(Math.abs((centers[k][0]-focus[0])*unit+x*s)>w/2+3*s||Math.abs((centers[k][1]-focus[1])*unit+Y*s)>152+3*s)continue
+ c.globalAlpha=opacity*(.24+.76*depth)
+ dot(x,Y,(landPoint?2.05:1.55)*(.74+.26*depth),landPoint?C:A)
+ if(landPoint&&depth>.5)dot(x-.48,Y-.58,.72,fg)
+ }
+ }
+ if(k===5){
+ for(let [x,y,r] of person)orb(x,y,r,Math.abs(x)<5?B:A)
+ orb(0,-78,14,A);line([[0,-71],[0,3]],B,2)
+ for(let sign of [-1,1]){line([[0,-54],[21*sign,-51],[36*sign,5]],B,1);line([[0,-5],[11*sign,39],[10*sign,89]],B,1)}
+ dot(6,-41,3+pulse*2,C)
+ }
+ if(k===4){
+ path('M-13 23 Q9 37 12 83L30 83 25 24Z',B)
+ orb(40,34,32,B)
+ for(let j=0;j<2;j++){let side=j?1:-1
+ for(let a=0;a<26;a++){let h=a*2.4,l=31*Math.sqrt(a/26);orb(side*(33+l*cos(h)),-12+1.98*l*sin(h),16,B)}
+ }
+ }
+ if(k===2){
+ line([[0,0],[104,0],[126,16],[143,17]],B,21)
+ for(let y of [-6,6])line([[12,y],[103,y]],A,1)
+ function twig(x,y,a,l,n){let X=x+l*cos(a),Y=y+l*sin(a);line([[x,y],[X,Y]],n>2?B:A,n*1.5+.6);if(n)for(let sign of [-1,1])twig(X,Y,a+sign*(.42+.24*sin(x+y)),l*.69,n-1);else dot(X,Y,1.4,C)}
+ for(let j=1;j<=9;j++)twig(0,0,j*tau/10,36,4)
+ orb(0,0,25,B);orb(-3,-3,11,C)
+ }
+ if(k===1){
+ for(const j of [-3,3,-2,2,-1,1,0])for(let a=-6;a<=6;a++){
+ let x=a*20+j*1.5,y=39*sin(j*tau/13)
+ if(j||a)orb(x,y,10-0.48*Math.abs(j),(a+j)%2?A:B)}
+ }
+ if(k===0){
+ let atoms=particles.map(([a,b,h])=>{let m=a*tau+t*.18,v=b*2-1,R=67*Math.sqrt(1-v*v)*(.54+.52*h)*(1+.15*sin(m*4+v*5));return [R*cos(m),v*77+10*sin(m*3),R*sin(m),8+9*h]})
+ for(let [x,y,h,r] of atoms.sort((a,b)=>a[2]-b[2]))orb(x,y,r,y>20?A:y<-20?B:C)
+ }
+ c.restore()}
+ c.restore();c.globalAlpha=1;c.font='12px system-ui'
+ c.textAlign='center';c.fillStyle=fg
+ if(lab)drawStrings([A,B,C,'#8aefab'],fg,count)
+ else theory.draw(c,w,position,[A,B,C],fg)
+ if(music)theory.audio(ac,!lab)
+ clocks.forEach((o,i)=>{
+ const energy=intensity(o)
+ if(music){
+ // Aligned phases swell together without an added group envelope.
+ const level=(.002+.025*energy**2)/(1+o.rate)
+ o.gain.setTargetAtTime(lab?level:0,ac.currentTime,.12)
+ o.detune.setTargetAtTime(24*o.pull,ac.currentTime,.16)
+ }
+ })
+ requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)
+})()
+</script>
+</body></html>

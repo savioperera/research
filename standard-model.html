@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Standard Model — Particle Explorer</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;color:#eaf6ff;font-family:system-ui,sans-serif;overflow:hidden}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;top:20px;left:22px;z-index:3;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+#hud.on{opacity:1;transform:none;pointer-events:auto}
+#back{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(130,215,255,.75);background:rgba(18,68,122,.88);color:#fff;border-radius:99px;padding:11px 20px;font:800 15px system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 0 22px rgba(80,190,255,.45),inset 0 0 16px rgba(90,190,255,.18)}
+#back:hover{background:rgba(32,104,170,.95);box-shadow:0 0 32px rgba(110,215,255,.7)}
+#close{position:fixed;right:22px;top:20px;z-index:4;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,140,190,.7);background:rgba(70,18,48,.8);color:#fff;font:800 18px system-ui,sans-serif;cursor:pointer;opacity:0;transform:scale(.7);pointer-events:none;transition:opacity .3s ease,transform .3s cubic-bezier(.16,1,.3,1),background .15s ease;backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(255,110,180,.4)}
+#close.on{opacity:1;transform:none;pointer-events:auto}
+#close:hover{background:rgba(140,35,90,.95);box-shadow:0 0 34px rgba(255,140,200,.7)}
+body.focused #hint{opacity:0}
+#pname{margin:12px 0 2px;font-size:clamp(24px,4vw,40px);font-weight:800;line-height:1;text-shadow:0 0 24px rgba(90,190,255,.5)}
+#ptype{color:#7fd;font-size:clamp(11px,2vw,14px);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#ptag{max-width:min(520px,80vw);margin:8px 0 0;color:#b9d4ec;font-size:clamp(12px,2.2vw,15px);line-height:1.45}
+#chips{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(10px);z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(92vw,760px);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+#chips.on{opacity:1;transform:translateX(-50%)}
+.chip{padding:7px 13px;border-radius:99px;background:rgba(9,22,42,.78);border:1px solid rgba(110,180,255,.26);color:#d6ecff;font-size:clamp(11px,2vw,13px);font-weight:700;backdrop-filter:blur(8px);box-shadow:0 0 18px rgba(50,130,220,.14)}
+.chip b{color:#8fe6ff}
+#hint{position:fixed;right:22px;bottom:20px;z-index:3;color:#6f8dab;font-size:12px;font-weight:600;letter-spacing:.03em;text-align:right;transition:opacity .3s ease}
+#tip{position:fixed;z-index:5;pointer-events:none;display:none;padding:6px 10px;border-radius:9px;background:rgba(5,10,20,.92);border:1px solid rgba(120,190,255,.3);color:#eaf6ff;font:700 12px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#intro{position:fixed;left:50%;top:26px;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none;transition:opacity .4s ease}
+#intro h1{margin:0;font-size:clamp(18px,3vw,28px);font-weight:800;letter-spacing:.02em;text-shadow:0 0 24px rgba(80,180,255,.55)}
+#intro p{margin:5px 0 0;color:#8aa8c6;font-size:clamp(11px,2vw,13px);font-weight:600}
+body.focused #intro{opacity:0}
+</style><link rel="stylesheet" href="assets/research.css"></head><body class="particle-page">
+<canvas id="bg" aria-label="Interactive floating Standard Model particles"></canvas>
+<div id="intro"><h1>The Standard Model</h1><p>Click a particle to see where it lives in the world</p></div>
+<div id="hint">click a particle · click the glowing details to explore</div>
+<div id="hud"><button id="back">← All particles</button><div id="pname"></div><div id="ptype"></div><p id="ptag"></p></div>
+<button id="close" aria-label="Back to all particles">✕</button>
+<div id="chips"></div>
+<div id="tip"></div>
+<script>
+const cv=document.getElementById('bg'),ctx=cv.getContext('2d');
+const hud=document.getElementById('hud'),chips=document.getElementById('chips'),tip=document.getElementById('tip');
+const pname=document.getElementById('pname'),ptype=document.getElementById('ptype'),ptag=document.getElementById('ptag');
+let W=0,H=0,DPR=1;
+const portraitLayout=matchMedia('(max-width: 600px) and (min-height: 460px) and (orientation: portrait)');
+function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2);cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+/* ---------- data --------------------------------------------------------- */
+const P=[
+ {sym:'u',name:'Up quark',type:'Quark · Generation I',color:'#3fd8f5',scene:'quark',tag:'Two of these sit inside every proton.',chips:['inside protons','colour: red / green / blue','antiparticle: ū']},
+ {sym:'d',name:'Down quark',type:'Quark · Generation I',color:'#63d98a',scene:'quark',tag:'One in every proton, two in every neutron.',chips:['inside nuclei','β decay: d → u','antiparticle: d̄']},
+ {sym:'e',name:'Electron',type:'Lepton · Generation I',color:'#66e0ff',scene:'electron',tag:'The cloud around every nucleus — chemistry itself.',chips:['atomic orbitals','spin ½','antiparticle: positron e⁺']},
+ {sym:'νe',name:'Electron neutrino',type:'Lepton · Generation I',color:'#9ef0d5',scene:'neutrino',tag:'Streams from the Sun and nuclear reactors.',chips:['Sun · reactors','oscillates flavours','antiparticle: ν̄e']},
+ {sym:'c',name:'Charm quark',type:'Quark · Generation II',color:'#4be0ff',scene:'heavy',tag:'Briefly bound into J/ψ and D mesons.',chips:['J/ψ = c c̄','created in collisions','antiparticle: c̄']},
+ {sym:'s',name:'Strange quark',type:'Quark · Generation II',color:'#7ee39a',scene:'heavy',tag:'The strange component of kaons and hyperons.',chips:['kaons · hyperons','weak decays are slow','antiparticle: s̄']},
+ {sym:'μ',name:'Muon',type:'Lepton · Generation II',color:'#8fd0ff',scene:'muon',tag:'A heavy electron raining down from cosmic rays.',chips:['cosmic-ray showers','lifetime 2.2 µs','antiparticle: μ⁺']},
+ {sym:'νμ',name:'Muon neutrino',type:'Lepton · Generation II',color:'#b9e8ff',scene:'neutrino',tag:'Born when atmospheric pions and kaons decay.',chips:['atmosphere · beams','oscillation discoverer','antiparticle: ν̄μ']},
+ {sym:'t',name:'Top quark',type:'Quark · Generation III',color:'#c98bff',scene:'heavy',tag:'So heavy it decays before it can form a hadron.',chips:['t → b + W','bare quark','antiparticle: t̄']},
+ {sym:'b',name:'Bottom quark',type:'Quark · Generation III',color:'#b07cf0',scene:'heavy',tag:'Lives in B mesons — a CP-violation laboratory.',chips:['B mesons · Υ','Higgs decays to b b̄','antiparticle: b̄']},
+ {sym:'τ',name:'Tau',type:'Lepton · Generation III',color:'#e6a4ff',scene:'tau',tag:'The heaviest lepton; decays in a spray of particles.',chips:['short displaced track','decays to e / μ / hadrons','antiparticle: τ⁺']},
+ {sym:'ντ',name:'Tau neutrino',type:'Lepton · Generation III',color:'#d6c2ff',scene:'neutrino',tag:'The last Standard Model fermion to be seen directly.',chips:['from τ decays','oscillates to τ flavour','antiparticle: ν̄τ']},
+ {sym:'γ',name:'Photon',type:'Gauge boson · Electromagnetism',color:'#ffd166',scene:'photon',tag:'The quantum of light and of every electromagnetic force.',chips:['light · radio · X-rays','massless · spin 1','antiparticle: itself']},
+ {sym:'g',name:'Gluon',type:'Gauge boson · Strong force',color:'#ff5a3c',scene:'gluon',tag:'Binds quarks; confinement keeps it inside hadrons.',chips:['8 colour states','confinement · jets','antiparticle: itself']},
+ {sym:'W⁺',name:'W boson (+)',type:'Weak boson · Force carrier',color:'#2dd4bf',scene:'weak',tag:'Carries the charged weak force — β⁺ decay.',chips:['β⁺ decay','changes flavour','antiparticle: W⁻']},
+ {sym:'W⁻',name:'W boson (−)',type:'Weak boson · Force carrier',color:'#f472b6',scene:'weak',tag:'Carries β⁻ radioactivity: n → p + e⁻ + ν̄.',chips:['β⁻ decay','radioactivity','antiparticle: W⁺']},
+ {sym:'Z',name:'Z boson',type:'Weak boson · Force carrier',color:'#aab4be',scene:'z',tag:'Neutral-current weak scattering, seen in supernovae and detectors.',chips:['neutral current','ν scattering','antiparticle: itself']},
+ {sym:'H',name:'Higgs boson',type:'Scalar boson · Higgs field',color:'#e879f9',scene:'higgs',tag:'The ripple in the field that gives fundamental particles mass.',chips:['mass from the field','spin 0','antiparticle: itself']},
+];
+// Short, plain-language captions and compact chips (third chip powers the antiparticle label).
+const COPY=[
+ ['Two sit in every proton — ordinary matter starts here.',['inside protons','colour charge','antiparticle: ū']],
+ ['One in every proton, two in every neutron.',['inside nuclei','β decay','antiparticle: d̄']],
+ ['Its cloud around the nucleus is chemistry, light and electricity.',['in every atom','spin ½','antiparticle: e⁺ (positron)']],
+ ['From the Sun and reactors — passes straight through Earth.',['Sun · reactors','oscillates','antiparticle: ν̄e']],
+ ['A brief heavy quark bound into J/ψ and D mesons.',['J/ψ = c c̄','collisions','antiparticle: c̄']],
+ ['The strange component of kaons and neutron-star matter.',['kaons','slow weak decay','antiparticle: s̄']],
+ ['A heavy electron made in cosmic-ray showers.',['cosmic rays','2.2 µs','antiparticle: μ⁺']],
+ ['Born when atmospheric pions decay; revealed neutrino oscillation.',['atmosphere','oscillation','antiparticle: ν̄μ']],
+ ['Too heavy to form a hadron — it decays almost instantly.',['t → b + W','bare quark','antiparticle: t̄']],
+ ['Lives in B mesons, where matter and antimatter differ.',['B mesons','Higgs → b b̄','antiparticle: b̄']],
+ ['The heaviest lepton: a tiny track, then a spray of particles.',['short track','e / μ / hadrons','antiparticle: τ⁺']],
+ ['The last Standard Model fermion to be seen directly.',['from τ decays','oscillates','antiparticle: ν̄τ']],
+ ['Light, radio and X-rays — one quantum of electromagnetism.',['light · X-rays','massless','antiparticle: itself']],
+ ['The sticky force that confines quarks inside protons.',['8 colour states','confinement','antiparticle: itself']],
+ ['Turns a proton into a neutron in β⁺ decay.',['β⁺ decay','flavour change','antiparticle: W⁻']],
+ ['Turns a neutron into a proton in radioactivity.',['β⁻ decay','radioactivity','antiparticle: W⁺']],
+ ['The quiet weak force that neutrinos feel.',['neutral current','ν scattering','antiparticle: itself']],
+ ['The field that gives fundamental particles their mass.',['mass from field','spin 0','antiparticle: itself']]
+];
+COPY.forEach((c,i)=>{P[i].tag=c[0];P[i].chips=c[1]});
+
+/* ---------- starfield ---------------------------------------------------- */
+const layers=[{n:150,z:.25,s:.7},{n:110,z:.55,s:1},{n:70,z:1,s:1.6}];
+layers.forEach(L=>{L.a=[];for(let i=0;i<L.n;i++)L.a.push({x:Math.random(),y:Math.random(),p:Math.random()*7,r:Math.random()*L.s+.25})});
+let mouseX=0,mouseY=0,smx=0,smy=0;
+function stars(t){
+ for(const L of layers){
+  const ox=smx*L.z*26,oy=smy*L.z*18;
+  for(const s of L.a){
+   let x=(s.x*W+ox+t*L.z*1.2)%W;if(x<0)x+=W;
+   let y=(s.y*H+oy)%H;if(y<0)y+=H;
+   ctx.globalAlpha=.22+.5*(.5+.5*Math.sin(t*1.4+s.p));
+   ctx.fillStyle=L.z===1?'#dff1ff':'#9fc7ea';
+   ctx.beginPath();ctx.arc(x,y,s.r,0,7);ctx.fill();
+  }
+ }
+ ctx.globalAlpha=1;
+}
+
+/* ---------- drawing helpers --------------------------------------------- */
+function glow(x,y,r,color,a=1){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,hex(color,.55*a));g.addColorStop(.4,hex(color,.18*a));g.addColorStop(1,hex(color,0));
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+}
+function hex(c,a){
+ const n=parseInt(c.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;
+}
+function orb(x,y,r,color,label,sub,alpha=1){
+ ctx.save();ctx.globalAlpha=alpha;
+ glow(x,y,r*2.8,color,.9);
+ const g=ctx.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r);
+ g.addColorStop(0,'#ffffff');g.addColorStop(.32,hex(color,.95));g.addColorStop(1,hex(color,.35));
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+ ctx.lineWidth=Math.max(1,r*.045);ctx.strokeStyle=hex(color,.9);ctx.stroke();
+ ctx.fillStyle='#06101e';ctx.font=`800 ${r*.82}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(label,x,y+1);
+ if(sub){ctx.fillStyle='#bcd8f0';ctx.font=`700 ${Math.max(10,r*.27)}px system-ui,sans-serif`;ctx.fillText(sub,x,y+r+14);}
+ ctx.restore();
+}
+function text(x,y,s,color='#bcd8f0',size=13,align='center',weight=700){
+ ctx.save();ctx.fillStyle=color;ctx.font=`${weight} ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore();
+}
+function tag(x,y,s,color='#8fe6ff',size=12,align='center'){
+ ctx.save();ctx.font=`700 ${size}px system-ui,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';
+ const w=ctx.measureText(s).width+18,h=size+13;
+ const bx=align==='center'?x-w/2:align==='right'?x-w:x;
+ ctx.fillStyle='rgba(5,12,24,.82)';ctx.strokeStyle=hex(color,.35);ctx.lineWidth=1;
+ ctx.beginPath();ctx.roundRect(bx,y-h/2,w,h,99);ctx.fill();ctx.stroke();
+ ctx.fillStyle=color;ctx.fillText(s,align==='center'?x:align==='right'?x-9:x+9,y);ctx.restore();
+}
+function spin(x,y,r,dir,color){
+ ctx.save();ctx.strokeStyle=hex(color,.85);ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.arc(x,y,r,dir>0?-1.1:1.9,dir>0?1.9:-1.1,dir<0);ctx.stroke();
+ const a=dir>0?1.9:-1.1,b=dir>0?1.65:-1.35;
+ const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+ ctx.translate(px,py);ctx.rotate(a+(dir>0?-Math.PI/2:Math.PI/2));
+ ctx.fillStyle=hex(color,.95);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-7,-5);ctx.lineTo(-7,5);ctx.closePath();ctx.fill();
+ ctx.restore();
+ text(x,y-r-14,'spin ½ '+(dir>0?'↑':'↓'),'#8fe6ff',11);
+}
+function squiggle(x1,y1,x2,y2,color,amp=8,cycles=6,t=0){
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;
+ ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.beginPath();
+ for(let i=0;i<=60;i++){const u=i/60;const w=Math.sin(u*Math.PI*2*cycles+t*4)*amp*Math.sin(u*Math.PI);
+  ctx.lineTo(x1+dx*u+nx*w,y1+dy*u+ny*w);}
+ ctx.stroke();ctx.restore();
+}
+function arrow(x1,y1,x2,y2,color,width=2){
+ ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+ const a=Math.atan2(y2-y1,x2-x1);ctx.translate(x2,y2);ctx.rotate(a);
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-10,-5);ctx.lineTo(-10,5);ctx.closePath();ctx.fill();ctx.restore();
+}
+function ring(x,y,r,color,a=.5,dash=null){
+ ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=color;ctx.lineWidth=1.6;
+ if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.restore();
+}
+function hotspot(x,y,r,id,label){
+ hotspots.push({x,y,r:id,label});
+ ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle='#8fe6ff';ctx.lineWidth=1;ctx.setLineDash([3,5]);
+ ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.stroke();ctx.restore();
+}
+
+/* ---------- state ------------------------------------------------------- */
+let focus=null,lastP=null,blend=0,hovered=null,hotspots=[],nodePos=[];
+let anim={from:0,to:0,start:0,dur:700,origin:{x:W/2,y:H/2}};
+let st={spin:1,anti:false,mode:0,flash:'',flashUntil:0};
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+/* ---------- overview: floating particles -------------------------------- */
+function nodeXY(p,t){
+ const s=Math.min(W,H)/900,i=P.indexOf(p);
+ if(portraitLayout.matches){
+  const fermion=i<12,j=fermion?i:i-12,columns=fermion?4:3;
+  const x=W*((j%columns+.5)/columns),y=H*((fermion?.23:.69)+Math.floor(j/columns)*.115);
+  return {x:x+Math.sin(t*.42+i*1.7)*10*s,y:y+Math.cos(t*.37+i*1.1)*8*s};
+ }
+ if(i<12){
+  const col=i%4,row=Math.floor(i/4);
+  return {x:W*(.11+col*.115)+Math.sin(t*.42+i*1.7)*10*s,y:H*(.28+row*.22)+Math.cos(t*.37+i*1.1)*8*s};
+ }
+ const j=i-12,col=j%2,row=Math.floor(j/2);
+ return {x:W*(.63+col*.18)+Math.cos(t*.35+j*1.4)*9*s,y:H*(.27+row*.22)+Math.sin(t*.4+j*2.1)*8*s};
+}
+function drawOverview(t){
+ const s=Math.min(W,H)/900;
+ P.forEach(p=>{const q=nodeXY(p,t);drawNode(p,q.x,q.y,s,t);});
+ // faint constellation links
+ ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#5ea8e0';ctx.lineWidth=1;
+ for(let i=0;i<nodePos.length;i++)for(let j=i+1;j<nodePos.length;j++){
+  const a=nodePos[i],b=nodePos[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+  if(d<Math.min(W,H)*.19){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+ }
+ ctx.restore();
+ // group captions
+ if(portraitLayout.matches){
+  text(W*.5,H*.16,'FERMIONS · MATTER','#7fd6ff',12);
+  text(W*.5,H*.60,'BOSONS · FORCES','#ffb08c',12);
+  return;
+ }
+ text(W*.28,H*.14,'FERMIONS · MATTER','#7fd6ff',Math.max(11,13*s));
+ text(W*.72,H*.14,'BOSONS · FORCES','#ffb08c',Math.max(11,13*s));
+ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='#7fd6ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W*.18,H*.16);ctx.lineTo(W*.38,H*.16);ctx.stroke();
+ ctx.strokeStyle='#ffb08c';ctx.beginPath();ctx.moveTo(W*.62,H*.16);ctx.lineTo(W*.82,H*.16);ctx.stroke();ctx.restore();
+}
+function drawNode(p,x,y,s,t){
+ const r=Math.max(18,25*s)*(hovered===p?1.12:1),boson=P.indexOf(p)>=12;
+ nodePos.push({p,x,y,r});
+ glow(x,y,r*3,p.color,hovered===p?1.25:.8);
+ const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);
+ g.addColorStop(0,'#fff');g.addColorStop(.35,p.color);g.addColorStop(1,hex(p.color,.4));
+ ctx.save();ctx.globalAlpha=.75+.25*(.5+.5*Math.sin(t*1.8+p.sym.length));
+ if(boson){
+  // Bosons are force carriers: star rays + hexagonal core, deliberately different from fermions.
+  ctx.save();ctx.translate(x,y);ctx.rotate(t*.18);
+  ctx.strokeStyle=hex(p.color,.6);ctx.lineWidth=1.4;
+  for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(r*1.12,0);ctx.lineTo(r*1.5,0);ctx.stroke();}
+  ctx.restore();
+  ring(x,y,r*1.28,hex(p.color,.55),.6,[2,5]);
+  ctx.beginPath();
+  for(let i=0;i<6;i++){const a=i*Math.PI/3-t*.12,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=hex(p.color,.95);ctx.lineWidth=1.8;ctx.stroke();
+ }else{
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle=hex(p.color,.9);ctx.lineWidth=1.6;ctx.stroke();
+ }
+ ctx.fillStyle='#06101e';ctx.font=`800 ${r*.78}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText(p.sym,x,y+1);ctx.restore();
+ text(x,y+r+13,p.name,'#a8c9e4',Math.max(9,11*s));
+ if(boson)text(x,y+r+25,'FORCE','#ffb08c',Math.max(8,9*s));
+}
+
+/* ---------- focus stage -------------------------------------------------- */
+function drawFocus(p,t){
+ const s=Math.min(W,H)/900,cx=W*.5;
+ const hx=W*.36,hy=H*.30,ax=W*.64,ay=H*.30,hr=46*s;
+ const self=p.chips[2].includes('itself');
+ const antiColor=st.anti?'#ff6fa8':(self?p.color:'#ff9bc4');
+ // visible matter / antimatter divide
+ const band=ctx.createLinearGradient(cx-30,0,cx+30,0);
+ band.addColorStop(0,'rgba(80,200,255,0)');band.addColorStop(.5,'rgba(120,200,255,.10)');band.addColorStop(1,'rgba(255,110,180,0)');
+ ctx.fillStyle=band;ctx.fillRect(cx-30,H*.10,60,H*.45);
+ ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='#b9d7ef';ctx.setLineDash([5,8]);ctx.lineWidth=1.4;
+ ctx.beginPath();ctx.moveTo(cx,H*.12);ctx.lineTo(cx,H*.53);ctx.stroke();ctx.restore();
+ // bridge between the two
+ ctx.save();ctx.globalAlpha=.45;
+ squiggle(hx+hr+16*s,hy,ax-hr-16*s,ay,'#8fd0ff',3,3,t);
+ ctx.restore();
+ tag(cx,hy-26*s,'antiparticle','#bcd8f0',Math.max(10,11*s));
+ // hero and mirror, each with a strong identifying ring and a label below it
+ ring(hx,hy,hr+11*s,'#6be0ff',.95);
+ orb(hx,hy,hr,p.color,p.sym,null,1);
+ spin(hx,hy,hr+22*s,st.spin,p.color);
+ tag(hx,hy+hr+34*s,'◀ MATTER','#7fe3ff',Math.max(10,12*s));
+ const asym=st.anti?p.sym+'̅':(self?p.sym:p.sym+'̅');
+ ring(ax,ay,hr+11*s,'#ff6fa8',.95);
+ orb(ax,ay,hr,antiColor,asym,null,.96);
+ spin(ax,ay,hr+22*s,-st.spin,antiColor);
+ tag(ax,ay+hr+34*s,self?'ANTIMATTER · ITSELF ▶':'ANTIMATTER ▶','#ff9bc4',Math.max(10,12*s));
+ hotspot(hx,hy,hr+14,'spin','toggle spin');
+ hotspot(ax,ay,hr+14,'anti',st.anti?'back to particle':'show antiparticle');
+ // world stage
+ const wy=H*.68;
+ drawWorld(p,cx,wy,s,t);
+ if(st.flashUntil>t)text(cx,H*.90,st.flash,'#8fe6ff',Math.max(11,13*s));
+}
+
+/* ---------- world scenes ------------------------------------------------ */
+function drawWorld(p,x,y,s,t){
+ switch(p.scene){
+  case 'electron': return worldElectron(x,y,s,t);
+  case 'quark': return worldQuark(p,x,y,s,t);
+  case 'heavy': return worldHeavy(p,x,y,s,t);
+  case 'neutrino': return worldNeutrino(p,x,y,s,t);
+  case 'muon': return worldMuon(x,y,s,t);
+  case 'tau': return worldTau(x,y,s,t);
+  case 'photon': return worldPhoton(x,y,s,t);
+  case 'gluon': return worldGluon(x,y,s,t);
+  case 'weak': return worldWeak(p,x,y,s,t);
+  case 'z': return worldZ(x,y,s,t);
+  case 'higgs': return worldHiggs(x,y,s,t);
+ }
+}
+function worldElectron(x,y,s,t){
+ const n=st.mode===0?1:st.mode===1?2:6;
+ const nucleusX=x-40*s;
+ glow(nucleusX,y,90*s,'#ffb35c',.45);
+ for(let i=0;i<Math.min(6,n);i++){
+  const a=i*2.4,rr=12*s;
+  orb(nucleusX+Math.cos(a)*9*s,y+Math.sin(a)*9*s,rr,i<2?'#ff6b6b':'#8fa7bd','',null,.85);
+ }
+ hotspot(nucleusX,y,28*s,'mode','change element: H → He → C');
+ for(let shell=0;shell<(n>2?2:1);shell++){
+  const r=(58+shell*46)*s;
+  ring(nucleusX,y,r,'#4fd0ff',.35);
+  // probability cloud dots
+  for(let i=0;i<34;i++){
+   const a=i*2.399+shell,tw=.5+.5*Math.sin(t*1.5+i);
+   ctx.globalAlpha=.08+.22*tw;ctx.fillStyle='#63d9ff';
+   ctx.beginPath();ctx.arc(nucleusX+Math.cos(a)*r*(.86+.14*Math.sin(i*1.7+t)),y+Math.sin(a)*r*(.86+.14*Math.cos(i*1.3+t)),1.7*s,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  const nEl=shell===0?Math.min(n,2):Math.max(0,n-2);
+  for(let e=0;e<nEl;e++){
+   const a=t*(1.1-shell*.3)+e*2.1+shell;
+   const ex=nucleusX+Math.cos(a)*r,ey=y+Math.sin(a)*r*.42;
+   orb(ex,ey,7*s,'#66e0ff','e⁻',null,.95);
+  }
+ }
+ tag(x+150*s,y-60*s,'orbital cloud — not a tiny planet','#7fb8d8',Math.max(10,12*s));
+ tag(x+150*s,y+60*s,['hydrogen','helium','carbon'][st.mode],'#8fe6ff',Math.max(11,13*s));
+}
+function worldQuark(p,x,y,s,t){
+ const isUp=p.sym==='u'||p.sym==='d';
+ if(isUp){
+  [['proton','uud',-110],['neutron','udd',110]].forEach(([nm,content,off],k)=>{
+   const qx=x+off*s,qy=y;ring(qx,qy,62*s,'#4f7ea8',.5);
+   const seq=content.split('');
+   seq.forEach((q,i)=>{
+    const a=t*.25+i*2.09+k*.7,xx=qx+Math.cos(a)*32*s,yy=qy+Math.sin(a)*32*s;
+    const col=q==='u'?'#3fd8f5':'#63d98a';
+    orb(xx,yy,13*s,col,q,null,.95);
+   });
+   for(let i=0;i<3;i++)squiggle(qx+Math.cos(i*2.09)*30*s,qy+Math.sin(i*2.09)*30*s,qx+Math.cos((i+1)*2.09)*30*s,qy+Math.sin((i+1)*2.09)*30*s,'#ff7a45',3,3,t);
+   text(qx,qy+78*s,nm+'  '+content,'#9fc4e0',Math.max(10,12*s));
+  });
+  tag(x,y-78*s,'quarks are bound by exchanged gluons','#7fb8d8',Math.max(10,12*s));
+ } else {
+  worldHeavy(p,x,y,s,t);
+ }
+}
+function worldHeavy(p,x,y,s,t){
+ const col=p.color;
+ const cx=x-120*s;
+ glow(cx,y,100*s,col,.4);
+ if(st.mode===0){
+  orb(cx,y,26*s,col,p.sym,null,1);
+  orb(cx+78*s,y-20*s,20*s,'#7fd6ff',p.sym==='t'?'b':p.sym==='b'?'c':'s',null,.9);
+  squiggle(cx+20*s,y,cx+58*s,y-18*s,'#ff7a45',5,4,t);
+  arrow(cx+90*s,y-18*s,cx+160*s,y-45*s,'#2dd4bf',2);
+  arrow(cx+90*s,y-12*s,cx+170*s,y+30*s,'#f472b6',2);
+  tag(cx+150*s,y+60*s,'decay products','#8fb4d4',11);
+ }else{
+  orb(cx,y,24*s,col,p.sym+' p̄',null,1);
+  ring(cx,y,45*s,col,.3,[3,6]);
+  tag(cx,y+72*s,'collision energy → new particles','#8fb4d4',11);
+ }
+ hotspot(cx,y,30*s,'mode','decay / collision');
+ tag(x+170*s,y-50*s,'created in high-energy collisions','#7fb8d8',Math.max(10,12*s));
+}
+function worldNeutrino(p,x,y,s,t){
+ const sun=x-260*s,earth=x,det=x+250*s;
+ glow(sun,y,95*s,'#ffcc66',.8);
+ orb(sun,y,26*s,'#ffd166','☀',null,1);
+ ring(earth,y,62*s,'#3fa7d6',.75);
+ orb(earth,y,38*s,'#1f6fa8','Earth',null,.9);
+ glow(det,y,70*s,'#6be0ff',.35);
+ ring(det,y,46*s,'#6be0ff',.8);
+ tag(det,y+62*s,'detector','#8fe6ff',Math.max(10,12*s));
+ const flav=['#9ef0d5','#b9e8ff','#d6c2ff'];
+ for(let i=0;i<9;i++){
+  const u=((t*.16+i/9)%1),nx=sun+36*s+(det-sun-70*s)*u;
+  const fl=(i+Math.floor(u*3))%3;
+  orb(nx,y+Math.sin(u*6+i)*6*s,5.5*s,flav[fl],'',null,.85);
+ }
+ // reactor antineutrinos mirrored below
+ glow(sun,y+92*s,60*s,'#ff8fa3',.3);
+ orb(sun,y+92*s,14*s,'#f472b6','reactor',null,.8);
+ for(let i=0;i<5;i++){const u=((t*.14+i/5)%1);orb(sun+30*s+(det-sun-60*s)*u,y+92*s,4*s,'#ff8fa3','',null,.7);}
+ hotspot(earth,y,30*s,'mode','flavour: νe → νμ → ντ');
+ tag(x,y-82*s,['electron flavour','muon flavour','tau flavour'][st.mode],'#8fe6ff',Math.max(11,13*s));
+}
+function worldMuon(x,y,s,t){
+ const top=y-115*s,ground=y+70*s;
+ for(let i=0;i<4;i++){ctx.globalAlpha=.05+i*.025;ctx.fillStyle='#4a7fb0';ctx.fillRect(x-300*s,top+i*30*s,600*s,14*s);}ctx.globalAlpha=1;
+ const bx=x-215*s,by=top+20*s;
+ orb(bx,by,12*s,'#ffd166','p',null,1);
+ arrow(bx+8*s,by+5*s,bx+95*s,by+80*s,'#ffd166',2);
+ glow(bx+105*s,by+85*s,45*s,'#ff8f6b',.6);
+ orb(bx+105*s,by+85*s,11*s,'#ff8f6b','π',null,1);
+ const mx=bx+105*s+(t*18*s%120*s),my=by+95*s+(t*22*s%95*s);
+ orb(mx,my,13*s,'#8fd0ff','μ',null,1);
+ arrow(mx+12*s,my,x+180*s,ground,'#8fd0ff',2);
+ // detector slabs
+ for(let i=0;i<3;i++){ctx.fillStyle='rgba(80,150,210,.18)';ctx.fillRect(x+120*s+i*36*s,ground-16*s,24*s,60*s);}
+ // antimuon mirror
+ orb(x+120*s,top+30*s,10*s,'#ff8fa3','μ⁺',null,.85);
+ arrow(x+110*s,top+45*s,x-40*s,ground,'#ff8fa3',1.6);
+ ring(x+180*s,y,26*s,'#8fd0ff',.5,[3,5]);
+ tag(x+180*s,y,'2.2 µs','#8fe6ff',Math.max(10,12*s));
+ hotspot(bx+105*s,by+85*s,'mode','atmospheric / accelerator');
+ tag(x,y-140*s,st.mode?'accelerator beam π → μ':'atmospheric cosmic ray π → μ','#7fb8d8',Math.max(10,12*s));
+}
+function worldTau(x,y,s,t){
+ const bx=x-150*s;
+ orb(bx,y,18*s,'#e6a4ff','τ',null,1);
+ const u=(t*.35)%1;
+ const ex=bx+20*s+u*70*s;
+ arrow(bx+22*s,y,ex,y,'#e6a4ff',2);
+ orb(ex+14*s,y,11*s,'#e6a4ff','ντ',null,.8);
+ const branches=[['e⁻','#66e0ff',-70],['μ⁻','#8fd0ff',0],['hadrons','#ffb35c',70]];
+ branches.forEach(([n,c,dy],i)=>{
+  if(st.mode===0||st.mode===i+1){
+   arrow(ex+18*s,y,ex+110*s,y+dy*s,c,1.8);
+   orb(ex+120*s,y+dy*s,9*s,c,n,null,.9);
+  }
+ });
+ // anti mirror
+ orb(x+220*s,y,12*s,'#ff8fa3','τ⁺',null,.8);
+ arrow(x+210*s,y,x+120*s,y+35*s,'#ff8fa3',1.6);
+ hotspot(ex+14*s,y,22*s,'mode','choose decay branch');
+ tag(x,y-82*s,['all branches','to electron','to muon','to hadrons'][st.mode],'#8fe6ff',Math.max(10,12*s));
+}
+function worldPhoton(x,y,s,t){
+ const a=x-230*s,b=x+230*s;
+ orb(a,y,20*s,'#ff7b7b','+',null,1);
+ orb(b,y,20*s,'#6aa8ff','−',null,1);
+ // sinusoidal wave / packet
+ ctx.save();ctx.strokeStyle='#ffd166';ctx.lineWidth=2.4;ctx.beginPath();
+ for(let i=0;i<=180;i++){const u=i/180,nx=a+24*s+(b-a-48*s)*u;
+  const env=st.mode===0?1:Math.max(0,1-Math.abs(u-((t*.25)%1))/.18);
+  const ny=y+Math.sin(u*Math.PI*8-t*5)*22*s*env;ctx.lineTo(nx,ny);}
+ ctx.stroke();ctx.restore();
+ for(let i=0;i<4;i++){const u=((t*.25+i/4)%1);orb(a+24*s+(b-a-48*s)*u,y+Math.sin(u*Math.PI*8-t*5)*22*s,4*s,'#fff8d0','',null,.85);}
+ hotspot(x,y,30*s,'mode','wave / photon packet');
+ tag(x,y-58*s,st.mode?'one photon quantum':'electromagnetic wave','#8fe6ff',Math.max(10,12*s));
+ tag(x,y+58*s,'same particle = antiparticle','#7fb8d8',Math.max(10,11*s));
+}
+function worldGluon(x,y,s,t){
+ const l=x-130*s,r=x+130*s;
+ orb(l,y,20*s,'#3fd8f5','q',null,1);
+ orb(r,y,20*s,'#63d98a','q',null,1);
+ for(let k=0;k<3;k++)squiggle(l+18*s,y+k*8*s-8*s,r-18*s,y-k*8*s+8*s,'#ff5a3c',7,4,t+k);
+ if(st.mode===0){
+  ctx.save();ctx.globalAlpha=.22;ctx.strokeStyle='#ff5a3c';ctx.lineWidth=10*s;
+  ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(r,y);ctx.stroke();ctx.restore();
+  tag(x,y-58*s,'confinement: colour tube','#ffb08c',Math.max(10,12*s));
+ }else{
+  arrow(r+15*s,y,x+250*s,y-45*s,'#ff5a3c',2);arrow(r+15*s,y,x+250*s,y+45*s,'#ff5a3c',2);
+  tag(x+180*s,y+70*s,'jet','#8fb4d4',11);
+ }
+ for(let i=0;i<8;i++){const a=t*.4+i*.785;ctx.save();ctx.globalAlpha=.5;ctx.fillStyle='#ff8a5c';ctx.translate(x+Math.cos(a)*72*s,y+Math.sin(a)*46*s);ctx.rotate(a);ctx.fillRect(-3*s,-3*s,6*s,6*s);ctx.restore();}
+ hotspot(x,y,26*s,'mode','confined / jets');
+ tag(x,y+58*s,'8 colour states','#7fb8d8',Math.max(10,11*s));
+}
+function worldWeak(p,x,y,s,t){
+ const plus=p.sym==='W⁺';
+ const left=x-170*s,mid=x,right=x+170*s;
+ orb(left,y,24*s,plus?'#ff9d8a':'#ff7b7b',plus?'p':'n',null,1);
+ orb(right,y,24*s,'#8fa7bd',plus?'n':'p',null,1);
+ squiggle(left+24*s,y,mid,y,'#2dd4bf',9,4,t);
+ orb(mid,y,14*s,plus?'#2dd4bf':'#f472b6',p.sym,null,1);
+ arrow(mid+12*s,y,right-26*s,y,'#2dd4bf',1.6);
+ const lep=plus?'e⁺':'e⁻',nu=plus?'νe':'ν̄e';
+ arrow(mid+10*s,y+8*s,x+90*s,y+72*s,'#f472b6',1.6);
+ orb(x+105*s,y+78*s,9*s,plus?'#66e0ff':'#f472b6',lep,null,.9);
+ orb(x+150*s,y+52*s,8*s,'#9ef0d5',nu,null,.9);
+ hotspot(mid,y,22*s,'mode','W⁺ / W⁻');
+ tag(x,y-70*s,plus?'β⁺: p → n + e⁺ + νe':'β⁻: n → p + e⁻ + ν̄e','#8fe6ff',Math.max(10,12*s));
+}
+function worldZ(x,y,s,t){
+ const l=x-190*s,r=x+190*s;
+ orb(l,y-30*s,15*s,'#9ef0d5','ν',null,1);
+ orb(l+55*s,y+30*s,20*s,'#7f9bb5','N',null,1);
+ orb(r-55*s,y-30*s,15*s,'#9ef0d5','ν',null,1);
+ orb(r,y+30*s,20*s,'#7f9bb5','N',null,1);
+ squiggle(l+18*s,y-28*s,r-18*s,y-28*s,'#aab4be',8,5,t);
+ arrow(l+70*s,y+22*s,r-75*s,y+22*s,'#6d8ba6',1.6);
+ hotspot(x,y-28*s,24*s,'mode','neutral / charged current');
+ tag(x,y-78*s,st.mode?'charged current: W changes flavour':'neutral current: Z keeps flavour','#8fe6ff',Math.max(10,12*s));
+ tag(x,y+78*s,'ν + N → ν + N','#7fb8d8',Math.max(10,12*s));
+}
+function worldHiggs(x,y,s,t){
+ const on=st.mode===0;
+ for(let i=0;i<11;i++){
+  const gy=y-50*s+i*10*s;
+  ctx.save();ctx.globalAlpha=on?.18:.05;ctx.strokeStyle='#e879f9';ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let k=0;k<=80;k++){const gx=x-260*s+k*6.5*s;const w=on?Math.sin(k*.18-t*2+i*.3)*7*s:0;ctx.lineTo(gx,gy+w);}
+  ctx.stroke();ctx.restore();
+ }
+ const parts=[['e','#66e0ff'],['q','#3fd8f5'],['W','#2dd4bf'],['γ','#ffd166']];
+ parts.forEach(([n,c],i)=>{
+  const py=y-45*s+i*30*s,u=((t*(on?.18:.45)+i*.22)%1);
+  const px=x-250*s+u*500*s;
+  const rr=(i<3&&on?6+u*9:5)*s;
+  orb(px,py,rr,c,n,null,.9);
+ });
+ glow(x,y,70*s,'#e879f9',.6);
+ orb(x,y,18*s,'#e879f9','H',null,1);
+ hotspot(x,y,26*s,'mode','field on / off');
+ tag(x,y+90*s,on?'Higgs field gives mass — particles slow down':'field off — particles would stay massless','#8fe6ff',Math.max(10,12*s));
+}
+
+/* ---------- interaction -------------------------------------------------- */
+function flash(msg){st.flash=msg;st.flashUntil=performance.now()/1000+1.4;updateChips()}
+function updateChips(){
+ if(!focus)return;
+ const c=focus.chips.slice();
+ c[0]='<b>'+c[0]+'</b>';
+ c[1]='<b>spin</b> '+(focus.type.includes('Scalar')?'0':focus.type.includes('boson')?'1':'½')+' '+(st.spin>0?'↑':'↓');
+ c[2]='<b>'+c[2]+'</b>';
+ chips.innerHTML=c.map(x=>'<span class="chip">'+x+'</span>').join('');
+}
+function open(p,x,y){
+ const q=nodeXY(p,performance.now()/1000);
+ anim={from:blend,to:1,start:performance.now(),dur:720,origin:{x:q.x,y:q.y}};
+ focus=p;lastP=p;st={spin:1,anti:false,mode:0,flash:'',flashUntil:0};
+ document.body.classList.add('focused');hud.classList.add('on');chips.classList.add('on');document.getElementById('close').classList.add('on');
+ pname.textContent=p.name;ptype.textContent=p.type;ptag.textContent=p.tag;
+ updateChips();tip.style.display='none';
+}
+function back(){
+ if(!focus)return;
+ const q=nodeXY(focus,performance.now()/1000);
+ anim={from:blend,to:0,start:performance.now(),dur:640,origin:{x:q.x,y:q.y}};
+ document.body.classList.remove('focused');hud.classList.remove('on');chips.classList.remove('on');document.getElementById('close').classList.remove('on');tip.style.display='none';
+}
+document.getElementById('back').addEventListener('click',back);
+document.getElementById('close').addEventListener('click',back);
+addEventListener('keydown',e=>{if(e.key==='Escape')back()});
+cv.addEventListener('pointermove',e=>{
+ mouseX=(e.clientX/W-.5)*2;mouseY=(e.clientY/H-.5)*2;
+ let label=null;
+ if(blend>.55&&focus){
+  for(const h of hotspots)if(Math.hypot(e.clientX-h.x,e.clientY-h.y)<=h.r){label=h.label;break;}
+ }else{
+  const s=Math.min(W,H)/900;
+  for(const n of nodePos)if(Math.hypot(e.clientX-n.x,e.clientY-n.y)<=n.r+5){hovered=n.p;label=n.p.name;break;}
+  if(!label)hovered=null;
+ }
+ cv.style.cursor=label?'pointer':'default';
+ if(label && e.pointerType!=='touch'){
+  tip.textContent=label;
+  tip.style.display='block';
+  tip.style.left=Math.min(e.clientX+14,W-tip.offsetWidth-4)+'px';
+  tip.style.top=Math.max(4,e.clientY-10)+'px';
+ }
+ else tip.style.display='none';
+});
+cv.addEventListener('pointerleave',()=>{hovered=null;tip.style.display='none'});
+cv.addEventListener('pointerdown',e=>{
+ if(blend>.55&&focus){
+  for(const h of hotspots){
+   if(Math.hypot(e.clientX-h.x,e.clientY-h.y)<=h.r){
+    if(h.id==='spin'){st.spin*=-1;flash('spin flipped: '+(st.spin>0?'↑':'↓'))}
+    else if(h.id==='anti'){st.anti=!st.anti;flash(st.anti?'showing antiparticle':'showing particle')}
+    else if(h.id==='mode'){st.mode=(st.mode+1)%4;flash(['mode 1','mode 2','mode 3','mode 4'][st.mode])}
+    return;
+   }
+  }
+ }else{
+  for(const n of nodePos)if(Math.hypot(e.clientX-n.x,e.clientY-n.y)<=n.r+6){open(n.p,n.x,n.y);return;}
+ }
+});
+
+/* ---------- loop --------------------------------------------------------- */
+let prev=performance.now();
+function frame(now){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,(now-prev)/1000);prev=now;const t=now/1000;
+ smx+=(mouseX-smx)*.045;smy+=(mouseY-smy)*.045;
+ const raw=clamp((now-anim.start)/anim.dur);
+ blend=anim.from+(anim.to-anim.from)*ease(raw);
+ if(lastP){const q=nodeXY(lastP,t);anim.origin.x=q.x;anim.origin.y=q.y;}
+ if(raw>=1&&focus&&anim.to===0)focus=null;
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#02040a';ctx.fillRect(0,0,W,H);
+ stars(t);
+ hotspots=[];nodePos=[];
+ // smooth fly-in: zoom the overview into the clicked particle, then expand the scene.
+ const oa=clamp((.60-blend)/.18),fa=clamp((blend-.40)/.18);
+ if(oa>0){
+  const zoom=1+2.6*ease(clamp(blend/.58));
+  ctx.save();ctx.globalAlpha=oa;
+  ctx.translate(W/2,H/2);ctx.scale(zoom,zoom);ctx.translate(-anim.origin.x,-anim.origin.y);
+  drawOverview(t);ctx.restore();
+ }
+ if(fa>0&&focus){
+  const fs=1.08-.08*ease(clamp((blend-.40)/.60));
+  ctx.save();ctx.globalAlpha=fa;
+  ctx.translate(W/2,H/2);ctx.scale(fs,fs);ctx.translate(-W/2,-H/2);
+  drawFocus(focus,t);ctx.restore();
+ }
+}
+requestAnimationFrame(frame);
+</script></body></html>
